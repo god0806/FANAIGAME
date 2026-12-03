@@ -190,6 +190,16 @@
       </div>
     </section>
 
+    <!-- 可即時調整的蛇速 -->
+    <section class="bg-slate-900/80 border border-slate-700/70 rounded-2xl px-3 py-2.5 sm:px-4">
+      <div class="flex items-center justify-between gap-3">
+        <label for="speed-slider" class="text-xs sm:text-sm font-bold text-slate-200">🐍 蛇的速度</label>
+        <output id="speed-value" for="speed-slider" class="font-mono-math text-xs sm:text-sm font-bold text-cyan-300">180 ms / 格</output>
+      </div>
+      <input id="speed-slider" type="range" min="80" max="280" step="10" value="180" aria-label="調整貪吃蛇速度" class="w-full h-2 mt-2 accent-cyan-400 cursor-pointer" />
+      <div class="flex justify-between text-[10px] sm:text-xs text-slate-400"><span>慢</span><span>快</span></div>
+    </section>
+
     <!-- 題目顯示區與因式插槽 -->
     <section class="bg-slate-900/90 border border-cyan-500/35 rounded-2xl p-3 sm:p-4 neon-border-cyan flex flex-col sm:flex-row items-center justify-between gap-3">
       <div class="flex flex-col items-center sm:items-start">
@@ -227,7 +237,7 @@
       <div id="overlay-menu" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 z-30 overflow-y-auto">
         <div class="max-w-lg w-full text-center">
           <h2 class="text-2xl sm:text-3xl font-black text-white mb-1 tracking-wide">選擇挑戰難度</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mb-4">吃掉正確的兩個因式完成分解，連續答對累積 Combo 追高分！</p>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4">依難度吃下合併數字、分開的數字或完整括號因式，連續答對累積 Combo 追高分！</p>
 
           <!-- 三種難度卡片 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5 text-left">
@@ -238,9 +248,9 @@
                 <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">1.0x</span>
               </div>
               <p class="text-[11px] text-slate-300 leading-relaxed">
-                首項 a = 1、同號為主<br />
-                速度較慢、<span class="text-emerald-300 font-bold">可穿牆</span><br />
-                2 正解 + 2 干擾項
+                兩個數字合併成一個答案<br />
+                基礎因式分解、<span class="text-emerald-300 font-bold">可穿牆</span><br />
+                吃到一組數字完成題目
               </p>
             </button>
 
@@ -251,22 +261,22 @@
                 <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">1.5x</span>
               </div>
               <p class="text-[11px] text-slate-300 leading-relaxed">
-                首項 a = 1、正負混合<br />
-                速度適中、<span class="text-rose-300 font-bold">不可穿牆</span><br />
-                2 正解 + 3 干擾項
+                兩個因數分開呈現<br />
+                正負數混合、<span class="text-rose-300 font-bold">不可穿牆</span><br />
+                分別吃下兩個數字
               </p>
             </button>
 
-            <!-- 困難 -->
+            <!-- 進階 -->
             <button data-diff="hard" class="diff-card arcade-btn p-3 rounded-xl border-2 border-slate-700 bg-slate-900/70 transition-all">
               <div class="flex items-center justify-between mb-1">
-                <span class="font-black text-rose-300 text-base">困難</span>
+                <span class="font-black text-rose-300 text-base">進階</span>
                 <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200">2.0x</span>
               </div>
               <p class="text-[11px] text-slate-300 leading-relaxed">
-                首項 a &gt; 1、高階係數<br />
-                漸進加速、<span class="text-rose-300 font-bold">不可穿牆</span><br />
-                2 正解 + 4 干擾項
+                完整括號因式，如 (x+2)(x−3)<br />
+                含高階係數、<span class="text-rose-300 font-bold">不可穿牆</span><br />
+                分別吃下兩個括號
               </p>
             </button>
           </div>
@@ -396,7 +406,7 @@
         <button data-filter="all" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">全部</button>
         <button data-filter="easy" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">簡單</button>
         <button data-filter="medium" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">中等</button>
-        <button data-filter="hard" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">困難</button>
+        <button data-filter="hard" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">進階</button>
       </div>
 
       <!-- 排行榜列表 -->
@@ -606,7 +616,7 @@
       const diffLabelMap = {
         easy: { text: '簡單', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' },
         medium: { text: '中等', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/30' },
-        hard: { text: '困難', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/30' }
+        hard: { text: '進階', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/30' }
       };
 
       container.innerHTML = top25.map((item, idx) => {
@@ -690,6 +700,11 @@
       const xPart = p === 1 ? 'x' : `${p}x`;
       const sign = q > 0 ? '+' : '-';
       return `(${xPart} ${sign} ${Math.abs(q)})`;
+    }
+
+    // 數字題用正負號保留方向，例如 +2、−3。
+    function formatSignedNumber(value) {
+      return value > 0 ? `+${value}` : `−${Math.abs(value)}`;
     }
 
     // 格式化二次多項式 HTML（含上標）
@@ -806,10 +821,43 @@
         }
       }
 
+      const correctNumbers = [q, s];
+      const numberDistractors = [];
+      const numberCandidates = [-q, -s, q + 1, q - 1, s + 1, s - 1, q + s, q - s, 1, -1, 2, -2];
+      for (const value of numberCandidates) {
+        if (value !== 0 && !correctNumbers.includes(value) && !numberDistractors.includes(value)) {
+          numberDistractors.push(value);
+        }
+        if (numberDistractors.length >= 3) break;
+      }
+      while (numberDistractors.length < 3) {
+        const value = randNonZero(-9, 9);
+        if (!correctNumbers.includes(value) && !numberDistractors.includes(value)) numberDistractors.push(value);
+      }
+
+      const pairLabel = correctNumbers.map(formatSignedNumber).join('');
+      const correctPairLabels = new Set([
+        pairLabel,
+        [...correctNumbers].reverse().map(formatSignedNumber).join('')
+      ]);
+      const pairDistractors = [];
+      const pairCandidates = [[q, -s], [-q, s], [q + 1, s], [q, s + 1], [q - 1, s], [q, s - 1]];
+      for (const pair of pairCandidates) {
+        const label = pair.map(formatSignedNumber).join('');
+        if (pair[0] !== 0 && pair[1] !== 0 && !correctPairLabels.has(label) && !pairDistractors.some((item) => item.label === label)) {
+          pairDistractors.push({ label, values: pair });
+        }
+        if (pairDistractors.length >= 2) break;
+      }
+
       return {
         a, b, c,
         polyHTML,
         factors: [f1, f2], // 兩個正確因式（完全平方式時會是兩個相同字串）
+        factorValues: [q, s],
+        numberDistractors,
+        pairLabel,
+        pairDistractors,
         distractors
       };
     }
@@ -839,8 +887,8 @@
         wrapWalls: false
       },
       hard: {
-        name: '困難',
-        badge: '困難 2.0x',
+        name: '進階',
+        badge: '進階 2.0x',
         badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
         multiplier: 2.0,
         baseSpeedMs: 130,
@@ -878,6 +926,19 @@
       currentSpeedMs: 195,
       scoreSubmitted: false
     };
+
+    const speedSlider = document.getElementById('speed-slider');
+    const speedValue = document.getElementById('speed-value');
+    function syncSpeedFromSlider() {
+      // 滑桿往右越快；內部數值代表每一步的毫秒數，越低越快。
+      state.currentSpeedMs = 360 - Number(speedSlider.value);
+      speedValue.textContent = `${state.currentSpeedMs} ms / 格`;
+    }
+    speedSlider.addEventListener('input', () => {
+      syncSpeedFromSlider();
+      if (state.status === 'playing') state.lastTickTime = performance.now();
+    });
+    syncSpeedFromSlider();
 
     // 響應式 Canvas 尺寸調整
     function resizeCanvas() {
@@ -954,15 +1015,36 @@
     function spawnNextProblem() {
       const prob = generateMathProblem(state.difficulty);
       state.currentProblem = prob;
-      state.remainingCorrect = [...prob.factors];
       state.filledSlots = [];
       state.foods = [];
 
-      const itemsToPlace = [
-        { label: prob.factors[0], isCorrect: true },
-        { label: prob.factors[1], isCorrect: true },
-        ...prob.distractors.map((d) => ({ label: d, isCorrect: false }))
-      ];
+      let itemsToPlace;
+      if (state.difficulty === 'easy') {
+        // 簡單：一張卡片把兩個分解數字接在一起，吃到即可完成。
+        state.remainingCorrect = [prob.pairLabel];
+        itemsToPlace = [
+          { label: prob.pairLabel, isCorrect: true, isPair: true, slotValues: prob.factorValues.map(formatSignedNumber) },
+          ...prob.pairDistractors.map((item) => ({ label: item.label, isCorrect: false }))
+        ];
+      } else if (state.difficulty === 'medium') {
+        // 中等：兩個分解數字分開出現，各吃一次。
+        const correctItems = prob.factorValues.map((value) => ({
+          label: formatSignedNumber(value), isCorrect: true, slotValue: formatSignedNumber(value)
+        }));
+        state.remainingCorrect = correctItems.map((item) => item.label);
+        itemsToPlace = [
+          ...correctItems,
+          ...prob.numberDistractors.map((value) => ({ label: formatSignedNumber(value), isCorrect: false }))
+        ];
+      } else {
+        // 進階：兩個完整括號因式分開呈現。
+        state.remainingCorrect = [...prob.factors];
+        itemsToPlace = [
+          { label: prob.factors[0], isCorrect: true },
+          { label: prob.factors[1], isCorrect: true },
+          ...prob.distractors.map((d) => ({ label: d, isCorrect: false }))
+        ];
+      }
 
       // 取得蛇頭位置，避開蛇頭周圍與蛇身
       const head = state.snake[0] || { x: 4, y: 6 };
@@ -1050,7 +1132,6 @@
     // 開始新局
     function startGame() {
       sound.init();
-      const cfg = DIFF_CONFIG[state.difficulty];
       state.status = 'playing';
       state.score = 0;
       state.combo = 0;
@@ -1060,7 +1141,7 @@
       state.wrongHistory = [];
       state.particles = [];
       state.nextDirQueue = [];
-      state.currentSpeedMs = cfg.baseSpeedMs;
+      syncSpeedFromSlider();
       state.scoreSubmitted = false;
 
       // 初始蛇身（長度 3，位於左側中央往右移動）
@@ -1131,11 +1212,16 @@
 
       if (matchIdx !== -1) {
         // 吃到正確因式！
-        state.remainingCorrect.splice(matchIdx, 1);
-        state.filledSlots.push(food.label);
+        if (food.isPair) {
+          state.remainingCorrect = [];
+          state.filledSlots = [...food.slotValues];
+        } else {
+          state.remainingCorrect.splice(matchIdx, 1);
+          state.filledSlots.push(food.slotValue || food.label);
+        }
         state.foods.splice(foodIndex, 1);
 
-        if (state.remainingCorrect.length === 1) {
+        if (state.remainingCorrect.length > 0) {
           // 吃到第 1 個因式
           sound.playEatFirst();
           const basePts = Math.round(30 * cfg.multiplier);
@@ -1158,12 +1244,6 @@
           spawnParticles(food.x, food.y, '#10b981', 26);
           spawnParticles(food.x, food.y, '#fbbf24', 14);
           showToast(`✨ 分解完成！Combo ${state.combo}x (+${earned})`, 'success');
-
-          // 隨解題數微幅提升速度
-          state.currentSpeedMs = Math.max(
-            cfg.minSpeedMs,
-            cfg.baseSpeedMs - state.solved * cfg.speedStep
-          );
 
           updateHUD();
 
