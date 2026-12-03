@@ -425,7 +425,7 @@
   <!-- 遊戲主程式 (ES Module，含 Firebase Firestore 與遊戲引擎) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==========================================
@@ -509,46 +509,37 @@
     let lastSubmittedRecordId = null;
     let leaderboardUnsubscribe = null;
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cross-factor-snake-default';
-
-    // 預設記憶體範例資料（當離線或未配置 Firebase 時使用）
-    const fallbackRecords = [
-      { id: 'demo1', name: '因式小天才', score: 1850, difficulty: 'hard', solved: 9, maxCombo: 6, timestamp: Date.now() - 86400000 },
-      { id: 'demo2', name: '貪吃蛇大師', score: 1240, difficulty: 'medium', solved: 8, maxCombo: 5, timestamp: Date.now() - 43200000 },
-      { id: 'demo3', name: '數學新手村', score: 650, difficulty: 'easy', solved: 6, maxCombo: 4, timestamp: Date.now() - 3600000 }
-    ];
+    const appId = 'cross-factor-snake-default';
+    const firebaseConfig = {
+      apiKey: 'AIzaSyDGu1_QcmZdgWdNi9z960Em3hrtpa05XhM',
+      authDomain: 'cloud-firestore-ef905.firebaseapp.com',
+      projectId: 'cloud-firestore-ef905',
+      storageBucket: 'cloud-firestore-ef905.firebasestorage.app',
+      messagingSenderId: '213123113506',
+      appId: '1:213123113506:web:66ed2740c6bb810b10a07b',
+      measurementId: 'G-1XZF40FMZ2'
+    };
 
     async function initLeaderboardBackend() {
       try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          db = getFirestore(app);
-          auth = getAuth(app);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        await signInAnonymously(auth);
 
-          // RULE 3: 先執行登入認證，再進行查詢
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          useCloudLeaderboard = Boolean(user);
+          if (user) {
+            document.getElementById('lb-storage-status').textContent = '已連線：雲端排行榜即時同步';
+            subscribeLeaderboard();
           }
-
-          onAuthStateChanged(auth, (user) => {
-            currentUser = user;
-            if (user) {
-              useCloudLeaderboard = true;
-              subscribeLeaderboard();
-            }
-          });
-        } else {
-          allLeaderboardRecords = [...fallbackRecords];
-          document.getElementById('lb-storage-status').textContent = '本機練習模式（本次工作階段）';
-          renderLeaderboard();
-        }
+        });
       } catch (err) {
-        console.warn('排行榜初始化改用本機模式:', err);
-        allLeaderboardRecords = [...fallbackRecords];
-        document.getElementById('lb-storage-status').textContent = '本機練習模式（本次工作階段）';
+        console.warn('Firebase 排行榜連線失敗:', err);
+        useCloudLeaderboard = false;
+        allLeaderboardRecords = [];
+        document.getElementById('lb-storage-status').textContent = '雲端尚未就緒，請檢查 Firebase Auth 與 Firestore 規則';
         renderLeaderboard();
       }
     }
@@ -590,10 +581,7 @@
         const docRef = await addDoc(lbRef, record);
         lastSubmittedRecordId = docRef.id;
       } else {
-        const localId = 'local-' + Date.now();
-        lastSubmittedRecordId = localId;
-        allLeaderboardRecords.push({ id: localId, ...record });
-        renderLeaderboard();
+        throw new Error('Firebase 尚未連線，無法登錄雲端排行榜');
       }
     }
 
