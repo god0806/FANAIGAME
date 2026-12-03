@@ -70,6 +70,38 @@
       transform: translateY(2px) scale(0.97);
     }
 
+    #touch-controls { display: none; }
+    body[data-control-mode="touch"][data-game-status="playing"] #touch-controls,
+    body[data-control-mode="touch"][data-game-status="paused"] #touch-controls {
+      display: flex;
+      position: fixed;
+      z-index: 45;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 20px;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(8px);
+      touch-action: none;
+    }
+    body[data-control-mode="touch"] #keyboard-hints { display: none !important; }
+    body[data-control-mode="desktop"] #touch-controls { display: none !important; }
+    #btn-pause-float { min-width: 54px; min-height: 46px; touch-action: manipulation; }
+    .dpad-btn { touch-action: manipulation; user-select: none; }
+    @media (orientation: landscape) and (max-height: 600px) {
+      body[data-control-mode="touch"][data-game-status="playing"] #touch-controls,
+      body[data-control-mode="touch"][data-game-status="paused"] #touch-controls {
+        right: max(8px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
+        transform: scale(.82);
+        transform-origin: bottom right;
+      }
+    }
+
     /* 畫布容器與紅光受傷動畫 */
     #canvas-wrapper {
       position: relative;
@@ -160,6 +192,7 @@
       <button id="btn-pause" class="arcade-btn hidden items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 border border-slate-600/60 text-slate-200 text-base shadow-md" title="暫停 / 繼續 (Space)">
         ⏸️
       </button>
+      <span id="device-mode" class="text-[10px] text-slate-500"></span>
     </div>
   </header>
 
@@ -374,21 +407,23 @@
       </div>
     </section>
 
-    <!-- 螢幕虛擬方向鍵 (手機/平板/觸控友善) -->
-    <section class="flex items-center justify-between sm:justify-center gap-4 px-2 pb-4">
-      <div class="hidden sm:flex flex-col text-xs text-slate-400 gap-1 mr-6">
-        <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">↑↓←→</kbd> 或 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">WASD</kbd> 移動</div>
-        <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">Space</kbd> 暫停遊戲</div>
-      </div>
+    <div id="keyboard-hints" class="hidden sm:flex flex-col text-xs text-slate-400 gap-1 mr-6">
+      <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">↑↓←→</kbd> 或 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">WASD</kbd> 移動</div>
+      <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">Space</kbd> 暫停遊戲</div>
+    </div>
+
+    <!-- 螢幕虛擬方向鍵 (平板/觸控裝置浮動顯示) -->
+    <section id="touch-controls" class="px-2 pb-4" aria-label="觸控遊戲控制">
+      <button id="btn-pause-float" class="arcade-btn rounded-xl bg-amber-400 text-slate-950 font-black shadow-lg" aria-label="暫停遊戲">⏸ 暫停</button>
 
       <!-- 虛擬 D-Pad -->
       <div class="grid grid-cols-3 gap-2 mx-auto sm:mx-0">
         <div></div>
-        <button data-dir="UP" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▲</button>
+        <button data-dir="UP" aria-label="向上" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▲</button>
         <div></div>
-        <button data-dir="LEFT" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">◀</button>
-        <button data-dir="DOWN" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▼</button>
-        <button data-dir="RIGHT" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▶</button>
+        <button data-dir="LEFT" aria-label="向左" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">◀</button>
+        <button data-dir="DOWN" aria-label="向下" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▼</button>
+        <button data-dir="RIGHT" aria-label="向右" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▶</button>
       </div>
     </section>
   </main>
@@ -919,6 +954,33 @@
       scoreSubmitted: false
     };
 
+    function updatePauseControls() {
+      const active = state.status === 'playing' || state.status === 'paused';
+      const touchMode = document.body.dataset.controlMode === 'touch';
+      const headerButton = document.getElementById('btn-pause');
+      const floatingButton = document.getElementById('btn-pause-float');
+      headerButton.classList.toggle('hidden', !active || touchMode);
+      headerButton.classList.toggle('flex', active && !touchMode);
+      floatingButton.classList.toggle('hidden', !active || !touchMode);
+      floatingButton.innerHTML = state.status === 'paused' ? '▶ 繼續' : '⏸ 暫停';
+      floatingButton.setAttribute('aria-label', state.status === 'paused' ? '繼續遊戲' : '暫停遊戲');
+      document.body.dataset.gameStatus = state.status;
+    }
+
+    function detectControlMode() {
+      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+      const hasTouch = (navigator.maxTouchPoints || 0) > 0 || coarsePointer;
+      document.body.dataset.controlMode = hasTouch ? 'touch' : 'desktop';
+      document.getElementById('device-mode').textContent = hasTouch ? '平板／觸控模式' : '電腦／鍵盤模式';
+      updatePauseControls();
+    }
+    detectControlMode();
+    window.addEventListener('resize', detectControlMode);
+    if (window.matchMedia) {
+      const pointerMode = window.matchMedia('(pointer: coarse)');
+      pointerMode.addEventListener?.('change', detectControlMode);
+    }
+
     const leaderboardNameInput = document.getElementById('leaderboard-name');
     try {
       leaderboardNameInput.value = localStorage.getItem('crossFactorSnakeName') || '';
@@ -1157,9 +1219,7 @@
       document.getElementById('overlay-menu').classList.add('hidden');
       document.getElementById('overlay-pause').classList.add('hidden');
       document.getElementById('overlay-gameover').classList.add('hidden');
-      const btnPause = document.getElementById('btn-pause');
-      btnPause.classList.remove('hidden');
-      btnPause.classList.add('flex');
+      updatePauseControls();
 
       spawnNextProblem();
       state.lastTickTime = performance.now();
@@ -1170,6 +1230,7 @@
     // 結束遊戲
     function triggerGameOver(reasonText) {
       state.status = 'gameover';
+      updatePauseControls();
       sound.playGameOver();
 
       document.getElementById('btn-pause').classList.add('hidden');
@@ -1589,10 +1650,12 @@
         if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
         document.getElementById('overlay-pause').classList.remove('hidden');
+        updatePauseControls();
       } else if (state.status === 'paused') {
         state.status = 'playing';
         state.lastTickTime = performance.now();
         document.getElementById('overlay-pause').classList.add('hidden');
+        updatePauseControls();
         startAnimationLoop();
       }
     }
@@ -1694,10 +1757,12 @@
     document.getElementById('btn-start-game').addEventListener('click', startGame);
     document.getElementById('btn-play-again').addEventListener('click', startGame);
     document.getElementById('btn-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-pause-float').addEventListener('click', togglePause);
     document.getElementById('btn-resume').addEventListener('click', togglePause);
 
     function returnToMenu() {
       state.status = 'menu';
+      updatePauseControls();
       document.getElementById('overlay-pause').classList.add('hidden');
       document.getElementById('overlay-gameover').classList.add('hidden');
       document.getElementById('overlay-menu').classList.remove('hidden');
