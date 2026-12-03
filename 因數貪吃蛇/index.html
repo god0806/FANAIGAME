@@ -281,6 +281,10 @@
             </button>
           </div>
 
+          <div class="max-w-sm mx-auto mb-3 text-left">
+            <label for="leaderboard-name" class="block text-xs font-bold text-cyan-300 mb-1">排行榜暱稱（成績會自動記錄）</label>
+            <input id="leaderboard-name" type="text" maxlength="12" placeholder="輸入暱稱" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400" />
+          </div>
           <button id="btn-start-game" class="arcade-btn w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-emerald-500 text-slate-950 font-black text-lg shadow-xl shadow-cyan-500/30">
             🚀 開始遊戲
           </button>
@@ -915,6 +919,14 @@
       scoreSubmitted: false
     };
 
+    const leaderboardNameInput = document.getElementById('leaderboard-name');
+    try {
+      leaderboardNameInput.value = localStorage.getItem('crossFactorSnakeName') || '';
+    } catch (_) {}
+    leaderboardNameInput.addEventListener('input', () => {
+      try { localStorage.setItem('crossFactorSnakeName', leaderboardNameInput.value.trim().slice(0, 12)); } catch (_) {}
+    });
+
     const speedSlider = document.getElementById('speed-slider');
     const speedValue = document.getElementById('speed-value');
     function syncSpeedFromSlider() {
@@ -1120,6 +1132,7 @@
     // 開始新局
     function startGame() {
       sound.init();
+      document.getElementById('player-name-input').value = leaderboardNameInput.value.trim() || '玩家';
       state.status = 'playing';
       state.score = 0;
       state.combo = 0;
@@ -1188,6 +1201,35 @@
       }
 
       document.getElementById('overlay-gameover').classList.remove('hidden');
+      // 每局結束自動登錄，不必再按一次提交。
+      recordCurrentScore();
+    }
+
+    async function recordCurrentScore() {
+      if (state.scoreSubmitted || state.scoreSubmitting) return;
+      const input = document.getElementById('player-name-input');
+      const statusEl = document.getElementById('submit-status');
+      const btn = document.getElementById('btn-submit-score');
+      state.scoreSubmitting = true;
+      btn.disabled = true;
+      btn.textContent = '自動登錄中…';
+      try {
+        await submitScoreToLeaderboard(input.value.trim() || '玩家', state.score, state.difficulty, state.solved, state.maxCombo);
+        state.scoreSubmitted = true;
+        btn.textContent = '已自動登錄 ✓';
+        statusEl.textContent = '本局成績已自動加入雲端排行榜。';
+        statusEl.className = 'text-xs text-emerald-300 mt-1.5';
+        statusEl.classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        btn.textContent = '重試登錄';
+        statusEl.textContent = '雲端登錄失敗；請檢查 Firebase 設定後重試。';
+        statusEl.className = 'text-xs text-rose-400 mt-1.5';
+        statusEl.classList.remove('hidden');
+      } finally {
+        state.scoreSubmitting = false;
+      }
     }
 
     // 處理吃到因式邏輯
@@ -1698,39 +1740,7 @@
     });
 
     // 登錄分數按鈕
-    document.getElementById('btn-submit-score').addEventListener('click', async () => {
-      if (state.scoreSubmitted) return;
-      const input = document.getElementById('player-name-input');
-      const statusEl = document.getElementById('submit-status');
-      const btn = document.getElementById('btn-submit-score');
-
-      const name = input.value.trim();
-      if (!name) {
-        statusEl.textContent = '請先輸入暱稱再登錄喔！';
-        statusEl.className = 'text-xs text-rose-400 mt-1.5';
-        statusEl.classList.remove('hidden');
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = '登錄中...';
-
-      try {
-        await submitScoreToLeaderboard(name, state.score, state.difficulty, state.solved, state.maxCombo);
-        state.scoreSubmitted = true;
-        btn.textContent = '已登錄 ✓';
-        statusEl.textContent = '🎉 分數已成功登錄到排行榜！';
-        statusEl.className = 'text-xs text-emerald-300 mt-1.5';
-        statusEl.classList.remove('hidden');
-      } catch (err) {
-        console.error(err);
-        btn.disabled = false;
-        btn.textContent = '重試';
-        statusEl.textContent = '登錄失敗，請稍後再試。';
-        statusEl.className = 'text-xs text-rose-400 mt-1.5';
-        statusEl.classList.remove('hidden');
-      }
-    });
+    document.getElementById('btn-submit-score').addEventListener('click', recordCurrentScore);
 
     // ==========================================
     // 6. 啟動初始化
