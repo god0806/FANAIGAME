@@ -1,26 +1,1677 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>因數衝刺｜十字交乘貪吃蛇</title>
-<style>
-:root{--ink:#1f2a25;--muted:#718078;--paper:#f6f7f1;--green:#1e7558;--lime:#d8f36a;--line:#e4e9df;--coral:#ee785b}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:ui-rounded,"Segoe UI",system-ui,"Noto Sans TC",sans-serif;min-height:100vh}.shell{max-width:1120px;margin:auto;padding:22px 28px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{display:flex;gap:11px;align-items:center;font-weight:850;font-size:18px}.mark{width:36px;height:36px;border-radius:12px;background:var(--green);color:white;display:grid;place-items:center;font-size:21px}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:7px 11px;border-radius:20px}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.8fr);gap:22px}.panel{background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 30px #23352c0a}.game{padding:22px}.gamehead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:800;color:var(--green)}h1{font-size:26px;margin:5px 0 0;letter-spacing:-.03em}.scorebox{display:flex;gap:20px}.stat{text-align:right}.stat label{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:20px}.mathbar{display:flex;align-items:center;justify-content:center;gap:14px;background:#f5f8ef;border-radius:14px;padding:12px;margin:14px 0}.poly{font-size:24px;font-weight:850;letter-spacing:.02em}.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}.boardwrap{position:relative;border-radius:16px;overflow:hidden;background:#eaf1e7;line-height:0}canvas{width:100%;display:block;aspect-ratio:1.55;touch-action:none}.overlay{position:absolute;inset:0;background:#193126a6;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:white;line-height:1.5}.overlay.hidden{display:none}.overlaycard{max-width:320px}.overlay h2{font-size:25px;margin:0 0 5px}.overlay p{color:#e2ece5;margin:0 0 17px;font-size:14px}.btn{border:0;background:var(--lime);color:#203122;font:inherit;font-weight:800;padding:11px 19px;border-radius:11px;cursor:pointer}.btn:hover{filter:brightness(.96);transform:translateY(-1px)}.under{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:12px}.keys kbd{border:1px solid var(--line);background:#fafbf8;border-radius:5px;padding:3px 6px;color:#46554c;font:inherit}.side{display:flex;flex-direction:column;gap:18px}.card{padding:20px}.card h2{font-size:16px;margin:0 0 14px}.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.level{border:1px solid var(--line);border-radius:10px;padding:10px 5px;text-align:center;cursor:pointer;background:white}.level.active{border-color:var(--green);background:#eef7f0;color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.level b{display:block;font-size:13px}.level small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.rule{font-size:13px;color:#58675e;line-height:1.65;margin:12px 0 0}.question{margin-top:13px;padding:13px;background:#f8f9f5;border-radius:12px}.question .small{color:var(--muted);font-size:11px}.question .equation{font-weight:800;font-size:20px;margin:4px 0}.cross{display:grid;grid-template-columns:1fr 22px 1fr;gap:4px;align-items:center;font-size:12px;text-align:center;color:#53635a}.cross .x{color:var(--coral);font-weight:900}.cross strong{background:white;border-radius:8px;padding:8px 3px;font-size:15px}.leader{padding:0;overflow:hidden}.leaderhead{padding:19px 20px 12px;display:flex;justify-content:space-between;align-items:center}.leaderhead h2{margin:0}.leaderhead span{font-size:11px;color:var(--muted)}.rows{padding:0 20px 15px}.row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #f0f2ed;font-size:13px}.rank{width:24px;height:24px;border-radius:8px;background:#f1f4ed;display:grid;place-items:center;font-weight:800;color:#66776d;font-size:11px}.row:nth-child(1) .rank{background:#fbefcc;color:#9a741e}.row:nth-child(2) .rank{background:#e8edf1;color:#687783}.row:nth-child(3) .rank{background:#f5e8df;color:#a47759}.player{font-weight:700}.meta{font-size:10px;color:var(--muted);margin-top:2px}.points{font-weight:850;color:var(--green)}.empty{padding:12px 0;color:var(--muted);font-size:12px}.foot{font-size:10px;color:#97a29a;margin-top:auto}.modal{position:fixed;inset:0;background:#14251e88;display:none;place-items:center;padding:20px}.modal.open{display:grid}.modalbox{width:min(360px,100%);background:white;border-radius:20px;padding:24px}.modalbox h2{margin:0 0 6px}.modalbox p{font-size:13px;color:var(--muted);margin:0 0 15px}.modalbox input{width:100%;border:1px solid var(--line);padding:12px;border-radius:10px;font:inherit;margin-bottom:12px}.actions{display:flex;justify-content:flex-end;gap:8px}.plain{border:1px solid var(--line);border-radius:10px;background:white;padding:10px 15px;font:inherit;cursor:pointer}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.shell{padding:16px}.side{display:grid;grid-template-columns:1fr 1fr}.leader{grid-column:1/-1}.foot{grid-column:1/-1}.tag{display:none}}@media(max-width:520px){.side{display:flex}.game{padding:14px}.gamehead{gap:8px}.scorebox{gap:12px}.poly{font-size:18px}.mathbar{gap:8px}.under{align-items:flex-start;gap:10px;flex-direction:column}h1{font-size:21px}}
-</style></head>
-<body><div class="shell"><header class="top"><div class="brand"><div class="mark">×</div>因數衝刺 <span style="font-weight:500;color:#7d8981">SNAKE × MATH</span></div><div class="tag">邊玩邊練十字交乘</div></header>
-<div class="layout"><main class="panel game"><div class="gamehead"><div><div class="eyebrow">FACTOR SPRINT</div><h1>解出配對，吃掉答案！</h1></div><div class="scorebox"><div class="stat"><label>本局分數</label><strong id="score">0</strong></div><div class="stat"><label>最長連對</label><strong id="streak">0</strong></div></div></div>
-<div class="mathbar"><span class="poly" id="poly">x² + 7x + 12</span><span style="color:#90a095">→</span><span style="font-weight:700;color:#286d52">找出正確因數組</span></div>
-<div class="boardwrap"><canvas id="board" width="620" height="400"></canvas><div id="overlay" class="overlay"><div class="overlaycard"><h2 id="overlayTitle">準備好衝刺了嗎？</h2><p id="overlayText">移動小蛇去吃正確的因數配對。答對加分，答錯或撞到自己就結束！</p><button class="btn" id="startBtn">開始遊戲</button></div></div></div>
-<div class="under"><span>用方向鍵或 <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> 移動・手機可滑動畫面</span><span id="feedback">答對 +10 分，連續答對會加速加分</span></div></main>
-<aside class="side"><section class="panel card"><h2>選擇難度</h2><div class="levels"><button class="level active" data-level="easy"><b>輕鬆</b><small>慢速・正整數</small></button><button class="level" data-level="normal"><b>標準</b><small>中速・混合題</small></button><button class="level" data-level="hard"><b>挑戰</b><small>高速・含負數</small></button></div><p class="rule">找兩個數字，使它們相乘等於 <b>a × c</b>，相加等於 <b>b</b>。控制蛇吃下正確的一組！</p><div class="question"><div class="small">十字交乘提示</div><div class="cross"><strong id="hintA">3</strong><span class="x">×</span><strong id="hintB">4</strong><span></span><span style="color:#9aa49d">相乘 = 12<br>相加 = 7</span><span></span></div></div></section>
-<section class="panel leader"><div class="leaderhead"><h2>🏆 本機排行榜</h2><span>最佳 8 筆</span></div><div class="rows" id="rows"></div></section><div class="foot">排行榜保存在目前瀏覽器。清除瀏覽器資料會一併清除紀錄。</div></aside></div></div>
-<div class="modal" id="modal"><div class="modalbox"><h2>新紀錄！🎉</h2><p id="finalText">輸入名字，將成績加入排行榜。</p><input id="nameInput" maxlength="12" placeholder="你的名字（最多 12 字）"><div class="actions"><button class="plain" id="skipBtn">略過</button><button class="btn" id="saveBtn">保存成績</button></div></div></div>
-<script>
-(()=>{const canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),cols=31,rows=20,cell=20;let snake,dir,nextDir,foods=[],score=0,streak=0,playing=false,timer=null,difficulty='easy',current=null,last=0,swipe=null;const cfg={easy:{speed:170,neg:false,bonus:10},normal:{speed:130,neg:true,bonus:15},hard:{speed:95,neg:true,bonus:20}};const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;function draw(){ctx.clearRect(0,0,620,400);ctx.fillStyle='#eaf1e7';ctx.fillRect(0,0,620,400);ctx.strokeStyle='#dfe9dc';ctx.lineWidth=1;for(let x=0;x<=620;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,400);ctx.stroke()}for(let y=0;y<=400;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(620,y);ctx.stroke()}foods.forEach(f=>{ctx.fillStyle=f.good?'#f4b95e':'#e99887';ctx.beginPath();ctx.roundRect(f.x*20+2,f.y*20+2,16,16,5);ctx.fill();ctx.fillStyle='#26342c';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.label,f.x*20+10,f.y*20+10)});snake?.forEach((s,i)=>{ctx.fillStyle=i===0?'#135c43':'#278265';ctx.beginPath();ctx.roundRect(s.x*20+1,s.y*20+1,18,18,6);ctx.fill();if(i===0){ctx.fillStyle='white';ctx.beginPath();ctx.arc(s.x*20+6,s.y*20+7,1.4,0,7);ctx.arc(s.x*20+14,s.y*20+7,1.4,0,7);ctx.fill()}})}
-function makeQ(){const neg=difficulty!=='easy'&&Math.random()<.35,a=neg?rnd(-6,8):rnd(1,8),c=neg?rnd(-7,8):rnd(1,9),prod=a*c,b=a+c;let pairs=[];for(let i=-12;i<=12;i++)if(i&&prod%i===0){let j=prod/i;if(i+j===b&&i<=j&&!pairs.some(p=>p[0]===i&&p[1]===j))pairs.push([i,j])}if(!pairs.length||a===0||c===0)return makeQ();let good=pairs[0],opts=[good];while(opts.length<3){let p=[rnd(-9,10),rnd(-9,10)];if(p[0]>p[1])p.reverse();if(!opts.some(q=>q[0]===p[0]&&q[1]===p[1]))opts.push(p)}opts.sort(()=>Math.random()-.5);current={a,b,c,good};document.getElementById('poly').textContent=`x² ${b>=0?'+':'−'} ${Math.abs(b)}x ${prod>=0?'+':'−'} ${Math.abs(prod)}`;document.getElementById('hintA').textContent=a;document.getElementById('hintB').textContent=c;document.querySelector('.cross span:nth-child(2)').textContent='×';document.querySelector('.cross span:nth-child(5)').innerHTML=`相乘 = ${prod}<br>相加 = ${b}`;let spots=[[5,4],[25,4],[15,15]];foods=opts.map((p,i)=>({x:spots[i][0],y:spots[i][1],label:`${p[0]},${p[1]}`,good:p[0]+p[1]===b&&p[0]*p[1]===prod}));draw()}
-function init(){snake=[{x:15,y:10},{x:14,y:10},{x:13,y:10}];dir=nextDir={x:1,y:0};score=streak=0;document.getElementById('score').textContent=0;document.getElementById('streak').textContent=0;makeQ()}
-function move(){if(!playing)return;dir=nextDir;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(h.x<0||h.x>=cols||h.y<0||h.y>=rows||snake.some(s=>s.x===h.x&&s.y===h.y)){end();return}snake.unshift(h);const food=foods.find(f=>f.x===h.x&&f.y===h.y);if(food){if(food.good){streak++;score+=cfg[difficulty].bonus+Math.min(20,(streak-1)*2);document.getElementById('feedback').textContent='答對了！繼續保持連勝 ✨';document.getElementById('feedback').style.color='#1e7558';document.getElementById('streak').textContent=streak;makeQ()}else{score=Math.max(0,score-5);streak=0;document.getElementById('feedback').textContent='這組不對，扣 5 分，再試一題！';document.getElementById('feedback').style.color='#c46852';document.getElementById('streak').textContent=0;makeQ()}document.getElementById('score').textContent=score}else snake.pop();draw()}
-function start(){init();playing=true;document.getElementById('overlay').classList.add('hidden');clearInterval(timer);timer=setInterval(move,cfg[difficulty].speed)}function end(){playing=false;clearInterval(timer);document.getElementById('overlayTitle').textContent='遊戲結束';document.getElementById('overlayText').textContent=`你得到 ${score} 分，最長連對 ${streak} 題。再跑一局，刷新紀錄！`;document.getElementById('startBtn').textContent='再玩一局';document.getElementById('overlay').classList.remove('hidden');const list=getScores();if(score>0&&(list.length<8||score>list[list.length-1].score)){document.getElementById('finalText').textContent=`本局 ${score} 分・${difficulty==='easy'?'輕鬆':difficulty==='normal'?'標準':'挑戰'}難度`;document.getElementById('modal').classList.add('open');document.getElementById('nameInput').focus()}}
-function getScores(){try{return JSON.parse(localStorage.getItem('factorSprintScores')||'[]')}catch{return []}}function render(){const el=document.getElementById('rows'),list=getScores();el.innerHTML=list.length?list.slice(0,8).map((s,i)=>`<div class="row"><div class="rank">${i+1}</div><div><div class="player">${esc(s.name)}</div><div class="meta">${s.level}・${s.date}</div></div><div class="points">${s.score} 分</div></div>`).join(''):'<div class="empty">還沒有成績，來當第一位上榜的人！</div>'}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById('startBtn').onclick=start;document.querySelectorAll('.level').forEach(b=>b.onclick=()=>{if(playing)return;difficulty=b.dataset.level;document.querySelectorAll('.level').forEach(x=>x.classList.toggle('active',x===b));makeQ()});document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),map={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(map[k]){e.preventDefault();const [x,y]=map[k];if(x!==-dir.x||y!==-dir.y)nextDir={x,y}}if(!playing&&e.key==='Enter'&&!document.getElementById('modal').classList.contains('open'))start()});canvas.addEventListener('touchstart',e=>{swipe={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});canvas.addEventListener('touchend',e=>{if(!swipe)return;let dx=e.changedTouches[0].clientX-swipe.x,dy=e.changedTouches[0].clientY-swipe.y;if(Math.max(Math.abs(dx),Math.abs(dy))>18){let d=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};if(d.x!==-dir.x||d.y!==-dir.y)nextDir=d}swipe=null},{passive:true});function save(){const name=document.getElementById('nameInput').value.trim()||'玩家';let l=getScores();l.push({name,score,level:difficulty==='easy'?'輕鬆':difficulty==='normal'?'標準':'挑戰',date:new Intl.DateTimeFormat('zh-TW',{month:'2-digit',day:'2-digit'}).format(new Date())});l.sort((a,b)=>b.score-a.score);localStorage.setItem('factorSprintScores',JSON.stringify(l.slice(0,8)));document.getElementById('modal').classList.remove('open');render()}document.getElementById('saveBtn').onclick=save;document.getElementById('skipBtn').onclick=()=>document.getElementById('modal').classList.remove('open');document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')save()});init();render()})();
-</script></body></html>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>十字交乘貪吃蛇 | Cross-Factor Snake</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: rgba(15, 23, 42, 0.85);
+      --neon-cyan: #22d3ee;
+      --neon-emerald: #10b981;
+      --neon-rose: #f43f5e;
+      --neon-amber: #fbbf24;
+      --neon-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.08) 0%, transparent 40%);
+      color: #f8fafc;
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
+    }
+
+    /* 霓虹發光效果 */
+    .neon-border-cyan {
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.25), inset 0 0 10px rgba(34, 211, 238, 0.1);
+    }
+
+    .neon-text-cyan {
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+    }
+
+    .neon-text-amber {
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+    }
+
+    /* 街機按鈕樣式 */
+    .arcade-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .arcade-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .arcade-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    /* 畫布容器與紅光受傷動畫 */
+    #canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 62vh;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: #0b1120;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 28px rgba(14, 165, 233, 0.18), inset 0 0 30px rgba(0, 0, 0, 0.7);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes shake-red {
+      0%, 100% { transform: translateX(0); box-shadow: 0 0 28px rgba(244, 63, 94, 0.7), inset 0 0 40px rgba(244, 63, 94, 0.4); border-color: #f43f5e; }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .hurt-flash {
+      animation: shake-red 0.4s ease-in-out;
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.82); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .slot-filled {
+      animation: pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.7);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start p-2 sm:p-4">
+
+  <!-- 頂部導覽與標題列 -->
+  <header class="w-full max-w-4xl flex items-center justify-between gap-2 mb-3 px-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 text-slate-950 font-black text-lg sm:text-xl">
+        ✕
+      </div>
+      <div>
+        <h1 class="text-base sm:text-xl font-black tracking-wide bg-gradient-to-r from-cyan-300 via-sky-200 to-emerald-300 bg-clip-text text-transparent leading-tight">
+          十字交乘貪吃蛇
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-400 font-mono-math">CROSS-FACTOR SNAKE</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- 排行榜按鈕 -->
+      <button id="btn-open-leaderboard" class="arcade-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold shadow-md">
+        <span>🏆</span>
+        <span class="hidden sm:inline">排行榜</span>
+      </button>
+      <!-- 音效開關 -->
+      <button id="btn-toggle-sound" class="arcade-btn flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 border border-slate-600/60 text-cyan-300 text-base shadow-md" title="開關音效">
+        🔊
+      </button>
+      <!-- 暫停按鈕 (遊戲中顯示) -->
+      <button id="btn-pause" class="arcade-btn hidden items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 border border-slate-600/60 text-slate-200 text-base shadow-md" title="暫停 / 繼續 (Space)">
+        ⏸️
+      </button>
+    </div>
+  </header>
+
+  <!-- 主遊戲容器 -->
+  <main class="w-full max-w-4xl flex flex-col gap-3">
+
+    <!-- 儀表板：分數、連擊、愛心、難度 -->
+    <section class="grid grid-cols-4 gap-2 bg-slate-900/80 border border-slate-700/70 rounded-2xl p-2.5 sm:p-3 backdrop-blur-md">
+      <!-- 分數 -->
+      <div class="flex flex-col items-center justify-center bg-slate-950/60 rounded-xl py-1.5 px-2 border border-slate-800">
+        <span class="text-[10px] sm:text-xs text-slate-400 font-bold">目前分數</span>
+        <span id="hud-score" class="text-base sm:text-xl font-black font-mono-math text-cyan-300 neon-text-cyan">0</span>
+      </div>
+      <!-- 連擊 -->
+      <div class="flex flex-col items-center justify-center bg-slate-950/60 rounded-xl py-1.5 px-2 border border-slate-800">
+        <span class="text-[10px] sm:text-xs text-slate-400 font-bold">連擊 COMBO</span>
+        <span id="hud-combo" class="text-base sm:text-xl font-black font-mono-math text-amber-300 neon-text-amber">0x</span>
+      </div>
+      <!-- 完成題數 -->
+      <div class="flex flex-col items-center justify-center bg-slate-950/60 rounded-xl py-1.5 px-2 border border-slate-800">
+        <span class="text-[10px] sm:text-xs text-slate-400 font-bold">已解題數</span>
+        <span id="hud-solved" class="text-base sm:text-xl font-black font-mono-math text-emerald-300">0</span>
+      </div>
+      <!-- 生命值 -->
+      <div class="flex flex-col items-center justify-center bg-slate-950/60 rounded-xl py-1.5 px-2 border border-slate-800">
+        <span class="text-[10px] sm:text-xs text-slate-400 font-bold">生命值</span>
+        <div id="hud-lives" class="text-sm sm:text-lg tracking-widest mt-0.5">❤️❤️❤️</div>
+      </div>
+    </section>
+
+    <!-- 題目顯示區與因式插槽 -->
+    <section class="bg-slate-900/90 border border-cyan-500/35 rounded-2xl p-3 sm:p-4 neon-border-cyan flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex flex-col items-center sm:items-start">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">因式分解題目</span>
+          <span id="hud-diff-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">簡單 1.0x</span>
+        </div>
+        <div id="question-display" class="text-2xl sm:text-3xl font-black font-mono-math tracking-wide text-white">
+          x<sup>2</sup> + 5x + 6
+        </div>
+      </div>
+
+      <!-- 等號與兩個因式插槽 -->
+      <div class="flex items-center gap-2 sm:gap-3 font-mono-math">
+        <span class="text-slate-400 font-bold text-xl hidden sm:inline">=</span>
+        <div id="slot-1" class="min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-dashed border-slate-600 bg-slate-950/70 text-slate-400 font-bold text-base sm:text-lg transition-all">
+          ( ? )
+        </div>
+        <span class="text-cyan-400 font-black text-lg">×</span>
+        <div id="slot-2" class="min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-dashed border-slate-600 bg-slate-950/70 text-slate-400 font-bold text-base sm:text-lg transition-all">
+          ( ? )
+        </div>
+      </div>
+    </section>
+
+    <!-- 遊戲畫布區 -->
+    <section id="canvas-wrapper" class="mx-auto">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 浮動提示訊息 (答錯/過關/加速提示) -->
+      <div id="toast-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold opacity-0 transition-opacity duration-300 z-20 whitespace-nowrap shadow-lg">
+      </div>
+
+      <!-- 覆蓋層 1：主選單 (難度選擇) -->
+      <div id="overlay-menu" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 z-30 overflow-y-auto">
+        <div class="max-w-lg w-full text-center">
+          <h2 class="text-2xl sm:text-3xl font-black text-white mb-1 tracking-wide">選擇挑戰難度</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4">吃掉正確的兩個因式完成分解，連續答對累積 Combo 追高分！</p>
+
+          <!-- 三種難度卡片 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5 text-left">
+            <!-- 簡單 -->
+            <button data-diff="easy" class="diff-card arcade-btn p-3 rounded-xl border-2 border-emerald-400 bg-emerald-950/50 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-emerald-300 text-base">簡單</span>
+                <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">1.0x</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                首項 a = 1、同號為主<br />
+                速度較慢、<span class="text-emerald-300 font-bold">可穿牆</span><br />
+                2 正解 + 2 干擾項
+              </p>
+            </button>
+
+            <!-- 中等 -->
+            <button data-diff="medium" class="diff-card arcade-btn p-3 rounded-xl border-2 border-slate-700 bg-slate-900/70 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-amber-300 text-base">中等</span>
+                <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">1.5x</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                首項 a = 1、正負混合<br />
+                速度適中、<span class="text-rose-300 font-bold">不可穿牆</span><br />
+                2 正解 + 3 干擾項
+              </p>
+            </button>
+
+            <!-- 困難 -->
+            <button data-diff="hard" class="diff-card arcade-btn p-3 rounded-xl border-2 border-slate-700 bg-slate-900/70 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-rose-300 text-base">困難</span>
+                <span class="text-xs font-mono-math font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200">2.0x</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                首項 a &gt; 1、高階係數<br />
+                漸進加速、<span class="text-rose-300 font-bold">不可穿牆</span><br />
+                2 正解 + 4 干擾項
+              </p>
+            </button>
+          </div>
+
+          <button id="btn-start-game" class="arcade-btn w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-emerald-500 text-slate-950 font-black text-lg shadow-xl shadow-cyan-500/30">
+            🚀 開始遊戲
+          </button>
+
+          <p class="text-[11px] text-slate-400 mt-3">
+            操作：鍵盤方向鍵 / WASD、手機滑動或下方虛擬方向鍵 ｜ 空白鍵暫停
+          </p>
+        </div>
+      </div>
+
+      <!-- 覆蓋層 2：暫停選單 -->
+      <div id="overlay-pause" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-30">
+        <h2 class="text-3xl font-black text-cyan-300 mb-2 tracking-wider">遊戲暫停</h2>
+        <p class="text-sm text-slate-300 mb-6">休息一下，思考一下十字交乘吧！</p>
+        <div class="flex gap-3">
+          <button id="btn-resume" class="arcade-btn px-6 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black shadow-lg shadow-cyan-500/30">
+            ▶ 繼續遊戲
+          </button>
+          <button id="btn-quit-to-menu" class="arcade-btn px-6 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold">
+            返回主選單
+          </button>
+        </div>
+      </div>
+
+      <!-- 覆蓋層 3：遊戲結束結算與錯題回顧 -->
+      <div id="overlay-gameover" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-start p-4 sm:p-5 z-30 overflow-y-auto">
+        <div class="max-w-lg w-full my-auto">
+          <div class="text-center mb-3">
+            <span id="gameover-reason" class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 mb-1">
+              生命值歸零
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">遊戲結束</h2>
+          </div>
+
+          <!-- 成績總覽 -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">最終分數</div>
+              <div id="final-score" class="text-xl sm:text-2xl font-black font-mono-math text-cyan-300">0</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">完成題數</div>
+              <div id="final-solved" class="text-xl sm:text-2xl font-black font-mono-math text-emerald-300">0</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">最高連擊</div>
+              <div id="final-max-combo" class="text-xl sm:text-2xl font-black font-mono-math text-amber-300">0x</div>
+            </div>
+          </div>
+
+          <!-- 登錄排行榜表單 -->
+          <div id="submit-score-box" class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3 mb-4">
+            <label for="player-name-input" class="block text-xs font-bold text-cyan-300 mb-1.5">🏆 登錄分數到雲端排行榜</label>
+            <div class="flex gap-2">
+              <input id="player-name-input" type="text" maxlength="12" placeholder="輸入你的暱稱（最多12字）" class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400" />
+              <button id="btn-submit-score" class="arcade-btn px-4 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-sm whitespace-nowrap">
+                登錄
+              </button>
+            </div>
+            <p id="submit-status" class="text-xs text-slate-400 mt-1.5 hidden"></p>
+          </div>
+
+          <!-- 本局錯題回顧 -->
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3 mb-4">
+            <h3 class="text-xs font-bold text-rose-300 mb-2 flex items-center justify-between">
+              <span>📝 本局錯題回顧</span>
+              <span id="wrong-count-badge" class="text-slate-400 font-mono-math">0 題</span>
+            </h3>
+            <div id="wrong-list" class="max-h-32 overflow-y-auto space-y-1.5 text-xs sm:text-sm">
+              <p class="text-slate-400 text-center py-2">太神啦！本局沒有答錯任何題目 🎉</p>
+            </div>
+          </div>
+
+          <!-- 操作按鈕 -->
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button id="btn-play-again" class="arcade-btn flex-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-black text-sm sm:text-base">
+              🔄 再玩一次
+            </button>
+            <button id="btn-gameover-leaderboard" class="arcade-btn px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-sm">
+              🏆 看排行
+            </button>
+            <button id="btn-gameover-menu" class="arcade-btn px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-sm">
+              換難度
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 螢幕虛擬方向鍵 (手機/平板/觸控友善) -->
+    <section class="flex items-center justify-between sm:justify-center gap-4 px-2 pb-4">
+      <div class="hidden sm:flex flex-col text-xs text-slate-400 gap-1 mr-6">
+        <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">↑↓←→</kbd> 或 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">WASD</kbd> 移動</div>
+        <div class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono-math">Space</kbd> 暫停遊戲</div>
+      </div>
+
+      <!-- 虛擬 D-Pad -->
+      <div class="grid grid-cols-3 gap-2 mx-auto sm:mx-0">
+        <div></div>
+        <button data-dir="UP" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▲</button>
+        <div></div>
+        <button data-dir="LEFT" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">◀</button>
+        <button data-dir="DOWN" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▼</button>
+        <button data-dir="RIGHT" class="dpad-btn arcade-btn w-14 h-12 sm:w-12 sm:h-11 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300 font-black text-xl flex items-center justify-center shadow-lg active:bg-cyan-500/30">▶</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 排行榜彈窗 Modal -->
+  <div id="modal-leaderboard" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-xl bg-slate-900 border border-amber-400/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <!-- Modal 標題 -->
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🏆</span>
+          <h2 class="text-lg font-black text-amber-300">十字交乘英雄榜</h2>
+        </div>
+        <button id="btn-close-leaderboard" class="arcade-btn w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- 難度篩選分頁 -->
+      <div class="flex gap-1.5 p-3 bg-slate-900/90 border-b border-slate-800">
+        <button data-filter="all" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">全部</button>
+        <button data-filter="easy" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">簡單</button>
+        <button data-filter="medium" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">中等</button>
+        <button data-filter="hard" class="lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">困難</button>
+      </div>
+
+      <!-- 排行榜列表 -->
+      <div id="leaderboard-list" class="p-3 overflow-y-auto flex-1 space-y-2">
+        <p class="text-center text-slate-400 text-sm py-8">載入排行榜中...</p>
+      </div>
+
+      <!-- 底部狀態 -->
+      <div class="px-4 py-2 bg-slate-950/70 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between items-center">
+        <span id="lb-storage-status">雲端排行榜即時同步</span>
+        <span>顯示前 25 名</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遊戲主程式 (ES Module，含 Firebase Firestore 與遊戲引擎) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // 1. 音效合成器 (Web Audio API，無需外部音檔)
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, volume = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {
+          // 忽略瀏覽器音訊限制錯誤
+        }
+      }
+
+      playEatFirst() {
+        this.playTone(523.25, 'triangle', 0.12, 0.14, 0);    // C5
+        this.playTone(659.25, 'triangle', 0.14, 0.14, 0.06); // E5
+      }
+
+      playSolveComplete() {
+        this.playTone(523.25, 'sine', 0.12, 0.14, 0);        // C5
+        this.playTone(659.25, 'sine', 0.12, 0.14, 0.07);     // E5
+        this.playTone(783.99, 'sine', 0.14, 0.15, 0.14);     // G5
+        this.playTone(1046.5, 'triangle', 0.24, 0.16, 0.21); // C6
+      }
+
+      playWrong() {
+        this.playTone(180, 'sawtooth', 0.18, 0.14, 0);
+        this.playTone(130, 'sawtooth', 0.25, 0.14, 0.12);
+      }
+
+      playGameOver() {
+        this.playTone(300, 'sawtooth', 0.18, 0.14, 0);
+        this.playTone(240, 'sawtooth', 0.18, 0.14, 0.18);
+        this.playTone(170, 'sawtooth', 0.35, 0.16, 0.36);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ==========================================
+    // 2. Firebase Firestore 排行榜模組
+    // ==========================================
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let useCloudLeaderboard = false;
+    let allLeaderboardRecords = [];
+    let currentLbFilter = 'all';
+    let lastSubmittedRecordId = null;
+    let leaderboardUnsubscribe = null;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cross-factor-snake-default';
+
+    // 預設記憶體範例資料（當離線或未配置 Firebase 時使用）
+    const fallbackRecords = [
+      { id: 'demo1', name: '因式小天才', score: 1850, difficulty: 'hard', solved: 9, maxCombo: 6, timestamp: Date.now() - 86400000 },
+      { id: 'demo2', name: '貪吃蛇大師', score: 1240, difficulty: 'medium', solved: 8, maxCombo: 5, timestamp: Date.now() - 43200000 },
+      { id: 'demo3', name: '數學新手村', score: 650, difficulty: 'easy', solved: 6, maxCombo: 4, timestamp: Date.now() - 3600000 }
+    ];
+
+    async function initLeaderboardBackend() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          // RULE 3: 先執行登入認證，再進行查詢
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+              useCloudLeaderboard = true;
+              subscribeLeaderboard();
+            }
+          });
+        } else {
+          allLeaderboardRecords = [...fallbackRecords];
+          document.getElementById('lb-storage-status').textContent = '本機練習模式（本次工作階段）';
+          renderLeaderboard();
+        }
+      } catch (err) {
+        console.warn('排行榜初始化改用本機模式:', err);
+        allLeaderboardRecords = [...fallbackRecords];
+        document.getElementById('lb-storage-status').textContent = '本機練習模式（本次工作階段）';
+        renderLeaderboard();
+      }
+    }
+
+    function subscribeLeaderboard() {
+      if (!db || !currentUser) return;
+      // RULE 1 & RULE 2: 嚴格路徑且不使用 orderBy / limit
+      const lbRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+      if (leaderboardUnsubscribe) leaderboardUnsubscribe();
+      leaderboardUnsubscribe = onSnapshot(
+        lbRef,
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          allLeaderboardRecords = list;
+          renderLeaderboard();
+        },
+        (error) => {
+          console.error('排行榜監聽失敗:', error);
+          document.getElementById('lb-storage-status').textContent = '暫時無法連線至雲端排行榜';
+        }
+      );
+    }
+
+    async function submitScoreToLeaderboard(playerName, score, difficulty, solved, maxCombo) {
+      const record = {
+        name: String(playerName).replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, 12) || '匿名玩家',
+        score: Number(score),
+        difficulty,
+        solved: Number(solved),
+        maxCombo: Number(maxCombo),
+        timestamp: Date.now()
+      };
+
+      if (useCloudLeaderboard && db && currentUser) {
+        const lbRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+        const docRef = await addDoc(lbRef, record);
+        lastSubmittedRecordId = docRef.id;
+      } else {
+        const localId = 'local-' + Date.now();
+        lastSubmittedRecordId = localId;
+        allLeaderboardRecords.push({ id: localId, ...record });
+        renderLeaderboard();
+      }
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard-list');
+      let filtered = [...allLeaderboardRecords];
+      if (currentLbFilter !== 'all') {
+        filtered = filtered.filter((r) => r.difficulty === currentLbFilter);
+      }
+
+      // 在記憶體中依分數由高到低排序
+      filtered.sort((a, b) => (b.score - a.score) || (b.solved - a.solved));
+      const top25 = filtered.slice(0, 25);
+
+      if (top25.length === 0) {
+        container.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">此難度目前還沒有紀錄，快來搶下第一名吧！</p>`;
+        return;
+      }
+
+      const diffLabelMap = {
+        easy: { text: '簡單', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' },
+        medium: { text: '中等', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/30' },
+        hard: { text: '困難', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/30' }
+      };
+
+      container.innerHTML = top25.map((item, idx) => {
+        const rank = idx + 1;
+        let rankBadge = `<span class="w-7 text-center font-mono-math font-bold text-slate-400">#${rank}</span>`;
+        if (rank === 1) rankBadge = `<span class="w-7 text-center text-lg">🥇</span>`;
+        else if (rank === 2) rankBadge = `<span class="w-7 text-center text-lg">🥈</span>`;
+        else if (rank === 3) rankBadge = `<span class="w-7 text-center text-lg">🥉</span>`;
+
+        const diffInfo = diffLabelMap[item.difficulty] || diffLabelMap.easy;
+        const isMine = item.id === lastSubmittedRecordId;
+        const rowHighlight = isMine
+          ? 'bg-cyan-500/20 border-cyan-400 shadow-md shadow-cyan-500/20'
+          : rank <= 3
+            ? 'bg-slate-800/90 border-amber-400/30'
+            : 'bg-slate-800/50 border-slate-700/60';
+
+        const dateStr = item.timestamp
+          ? new Date(item.timestamp).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })
+          : '';
+
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${rowHighlight}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${rankBadge}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-sm text-white truncate">${escapeHtml(item.name)}</span>
+                  ${isMine ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-black">NEW</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                  <span class="px-1.5 py-0.2 rounded border ${diffInfo.cls}">${diffInfo.text}</span>
+                  <span>解 ${item.solved || 0} 題</span>
+                  <span>連擊 ${item.maxCombo || 0}x</span>
+                  <span>${dateStr}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right font-mono-math font-black text-base sm:text-lg text-cyan-300 shrink-0">
+              ${escapeHtml(item.score)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // 3. 十字交乘法數學出題引擎
+    // ==========================================
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function randNonZero(min, max) {
+      let v = 0;
+      while (v === 0) v = randInt(min, max);
+      return v;
+    }
+
+    // 格式化單一因式，例如 (x + 2) 或 (2x - 3)
+    function formatFactor(p, q) {
+      const xPart = p === 1 ? 'x' : `${p}x`;
+      const sign = q > 0 ? '+' : '-';
+      return `(${xPart} ${sign} ${Math.abs(q)})`;
+    }
+
+    // 格式化二次多項式 HTML（含上標）
+    function formatPolynomialHTML(a, b, c) {
+      let html = a === 1 ? 'x<sup>2</sup>' : `${a}x<sup>2</sup>`;
+
+      if (b !== 0) {
+        const signB = b > 0 ? ' + ' : ' - ';
+        const absB = Math.abs(b);
+        html += `${signB}${absB === 1 ? '' : absB}x`;
+      }
+
+      if (c !== 0) {
+        const signC = c > 0 ? ' + ' : ' - ';
+        html += `${signC}${Math.abs(c)}`;
+      }
+      return html;
+    }
+
+    // 依難度動態生成十字交乘題目與干擾項
+    function generateMathProblem(difficulty) {
+      let p = 1, r = 1, q = 1, s = 1;
+      let distractorCount = 2;
+
+      if (difficulty === 'easy') {
+        // 首項 a = 1，常數項 c > 0（同號分解為主）
+        p = 1;
+        r = 1;
+        const sameSign = Math.random() < 0.7 ? 1 : -1;
+        q = randInt(1, 6) * sameSign;
+        s = randInt(1, 6) * sameSign;
+        distractorCount = 2;
+      } else if (difficulty === 'medium') {
+        // 首項 a = 1，正負號混合
+        p = 1;
+        r = 1;
+        q = randNonZero(-8, 8);
+        s = randNonZero(-8, 8);
+        // 避免太常出現純同正
+        if (q > 0 && s > 0 && Math.random() < 0.6) s = -s;
+        distractorCount = 3;
+      } else {
+        // 困難：首項 a > 1，確保各自互質
+        const pairs = [
+          [2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [5, 1]
+        ];
+        const chosen = pairs[randInt(0, pairs.length - 1)];
+        p = chosen[0];
+        r = chosen[1];
+
+        let tries = 0;
+        do {
+          q = randNonZero(-6, 6);
+          tries++;
+        } while (gcd(p, q) !== 1 && tries < 30);
+
+        tries = 0;
+        do {
+          s = randNonZero(-6, 6);
+          tries++;
+        } while (gcd(r, s) !== 1 && tries < 30);
+
+        distractorCount = 4;
+      }
+
+      const a = p * r;
+      const b = p * s + q * r;
+      const c = q * s;
+
+      const f1 = formatFactor(p, q);
+      const f2 = formatFactor(r, s);
+      const polyHTML = formatPolynomialHTML(a, b, c);
+
+      // 建立高誘答干擾項（不可與正確因式完全相同）
+      const correctSet = new Set([f1, f2]);
+      const distractors = [];
+      const candidatePool = [
+        [p, -q],
+        [r, -s],
+        [p, s],
+        [r, q],
+        [p, q + (q > 0 ? 1 : -1)],
+        [r, s + (s > 0 ? 1 : -1)],
+        [p, -s],
+        [r, -q],
+        [1, q + s !== 0 ? q + s : 2],
+        [p, q > 0 ? q + 2 : q - 2]
+      ];
+
+      // 洗牌候選干擾項
+      for (let i = candidatePool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidatePool[i], candidatePool[j]] = [candidatePool[j], candidatePool[i]];
+      }
+
+      for (const [dp, dq] of candidatePool) {
+        if (distractors.length >= distractorCount) break;
+        if (dq === 0) continue;
+        const label = formatFactor(dp, dq);
+        if (!correctSet.has(label) && !distractors.includes(label)) {
+          distractors.push(label);
+        }
+      }
+
+      // 若干擾項仍不足，隨機補齊
+      let guard = 0;
+      while (distractors.length < distractorCount && guard < 50) {
+        guard++;
+        const dp = difficulty === 'hard' ? randInt(1, 3) : 1;
+        const dq = randNonZero(-7, 7);
+        const label = formatFactor(dp, dq);
+        if (!correctSet.has(label) && !distractors.includes(label)) {
+          distractors.push(label);
+        }
+      }
+
+      return {
+        a, b, c,
+        polyHTML,
+        factors: [f1, f2], // 兩個正確因式（完全平方式時會是兩個相同字串）
+        distractors
+      };
+    }
+
+    // ==========================================
+    // 4. 貪吃蛇遊戲核心引擎
+    // ==========================================
+    const DIFF_CONFIG = {
+      easy: {
+        name: '簡單',
+        badge: '簡單 1.0x',
+        badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+        multiplier: 1.0,
+        baseSpeedMs: 195,
+        minSpeedMs: 145,
+        speedStep: 3,
+        wrapWalls: true
+      },
+      medium: {
+        name: '中等',
+        badge: '中等 1.5x',
+        badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+        multiplier: 1.5,
+        baseSpeedMs: 155,
+        minSpeedMs: 105,
+        speedStep: 4,
+        wrapWalls: false
+      },
+      hard: {
+        name: '困難',
+        badge: '困難 2.0x',
+        badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+        multiplier: 2.0,
+        baseSpeedMs: 130,
+        minSpeedMs: 85,
+        speedStep: 5,
+        wrapWalls: false
+      }
+    };
+
+    const GRID_COLS = 16;
+    const GRID_ROWS = 12;
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+
+    const state = {
+      status: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+      difficulty: 'easy',
+      snake: [],
+      dir: { x: 1, y: 0 },
+      nextDirQueue: [],
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      solved: 0,
+      lives: 3,
+      currentProblem: null,
+      remainingCorrect: [], // 尚未吃到的正確因式陣列
+      filledSlots: [],      // 已吃到的正確因式
+      foods: [],            // 場上的因式方塊 { x, y, label, isCorrect, pulseOffset }
+      particles: [],        // 慶祝/受傷粒子
+      wrongHistory: [],     // 本局錯題清單
+      lastTickTime: 0,
+      currentSpeedMs: 195,
+      scoreSubmitted: false
+    };
+
+    // 響應式 Canvas 尺寸調整
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGame();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 顯示浮動提示
+    let toastTimer = null;
+    function showToast(text, type = 'info') {
+      const el = document.getElementById('toast-banner');
+      el.textContent = text;
+      el.className = 'pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-opacity duration-300 z-20 whitespace-nowrap shadow-lg ';
+      if (type === 'success') {
+        el.className += 'bg-emerald-500/95 text-slate-950';
+      } else if (type === 'error') {
+        el.className += 'bg-rose-500/95 text-white';
+      } else {
+        el.className += 'bg-cyan-500/95 text-slate-950';
+      }
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 1700);
+    }
+
+    // 更新上方 HUD 與插槽
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = state.score;
+      document.getElementById('hud-combo').textContent = `${state.combo}x`;
+      document.getElementById('hud-solved').textContent = state.solved;
+
+      const hearts = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+      document.getElementById('hud-lives').textContent = hearts;
+
+      const cfg = DIFF_CONFIG[state.difficulty];
+      const badge = document.getElementById('hud-diff-badge');
+      badge.textContent = cfg.badge;
+      badge.className = `text-xs font-bold px-2 py-0.5 rounded-full border ${cfg.badgeCls}`;
+
+      if (state.currentProblem) {
+        document.getElementById('question-display').innerHTML = state.currentProblem.polyHTML;
+      }
+
+      // 更新兩個因式插槽
+      const slot1 = document.getElementById('slot-1');
+      const slot2 = document.getElementById('slot-2');
+
+      if (state.filledSlots[0]) {
+        slot1.textContent = state.filledSlots[0];
+        slot1.className = 'slot-filled min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-emerald-200 font-black text-base sm:text-lg shadow-md shadow-emerald-500/20';
+      } else {
+        slot1.textContent = '( ? )';
+        slot1.className = 'min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-dashed border-slate-600 bg-slate-950/70 text-slate-400 font-bold text-base sm:text-lg';
+      }
+
+      if (state.filledSlots[1]) {
+        slot2.textContent = state.filledSlots[1];
+        slot2.className = 'slot-filled min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 text-cyan-200 font-black text-base sm:text-lg shadow-md shadow-cyan-500/20';
+      } else {
+        slot2.textContent = '( ? )';
+        slot2.className = 'min-w-[92px] sm:min-w-[110px] text-center px-3 py-2 rounded-xl border-2 border-dashed border-slate-600 bg-slate-950/70 text-slate-400 font-bold text-base sm:text-lg';
+      }
+    }
+
+    // 生成新題目並在棋盤上安全擺放因式膠囊
+    function spawnNextProblem() {
+      const prob = generateMathProblem(state.difficulty);
+      state.currentProblem = prob;
+      state.remainingCorrect = [...prob.factors];
+      state.filledSlots = [];
+      state.foods = [];
+
+      const itemsToPlace = [
+        { label: prob.factors[0], isCorrect: true },
+        { label: prob.factors[1], isCorrect: true },
+        ...prob.distractors.map((d) => ({ label: d, isCorrect: false }))
+      ];
+
+      // 取得蛇頭位置，避開蛇頭周圍與蛇身
+      const head = state.snake[0] || { x: 4, y: 6 };
+
+      for (const item of itemsToPlace) {
+        let bestPos = null;
+        let attempts = 0;
+
+        while (attempts < 120) {
+          attempts++;
+          // 留出左右邊緣 1 格（或至少 0..GRID_COLS-1 內縮），讓較寬的因式標籤不會被切掉
+          const gx = randInt(1, GRID_COLS - 2);
+          const gy = randInt(1, GRID_ROWS - 2);
+
+          // 不可在蛇身上
+          const onSnake = state.snake.some((seg) => seg.x === gx && seg.y === gy);
+          if (onSnake) continue;
+
+          // 不可太靠近蛇頭（曼哈頓距離至少 3）
+          const distToHead = Math.abs(gx - head.x) + Math.abs(gy - head.y);
+          if (distToHead < 3 && attempts < 80) continue;
+
+          // 不可與其他因式太近（避免水平膠囊文字重疊）
+          const tooCloseToFood = state.foods.some((f) => {
+            const dx = Math.abs(f.x - gx);
+            const dy = Math.abs(f.y - gy);
+            return (dy === 0 && dx < 3) || (dx <= 1 && dy <= 1);
+          });
+          if (tooCloseToFood && attempts < 100) continue;
+
+          bestPos = { x: gx, y: gy };
+          break;
+        }
+
+        // 若極端情況找不到理想位置，找任何空格
+        if (!bestPos) {
+          for (let y = 1; y < GRID_ROWS - 1 && !bestPos; y++) {
+            for (let x = 1; x < GRID_COLS - 1 && !bestPos; x++) {
+              const occupied =
+                state.snake.some((s) => s.x === x && s.y === y) ||
+                state.foods.some((f) => f.x === x && f.y === y);
+              if (!occupied) bestPos = { x, y };
+            }
+          }
+        }
+
+        if (bestPos) {
+          state.foods.push({
+            x: bestPos.x,
+            y: bestPos.y,
+            label: item.label,
+            isCorrect: item.isCorrect,
+            pulseOffset: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      updateHUD();
+    }
+
+    // 產生粒子特效
+    function spawnParticles(gridX, gridY, color, count = 18) {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const cellW = rect.width / GRID_COLS;
+      const cellH = rect.height / GRID_ROWS;
+      const cx = (gridX + 0.5) * cellW;
+      const cy = (gridY + 0.5) * cellH;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 1.5 + Math.random() * 3.8;
+        state.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          decay: 0.025 + Math.random() * 0.02,
+          size: 2.5 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    // 開始新局
+    function startGame() {
+      sound.init();
+      const cfg = DIFF_CONFIG[state.difficulty];
+      state.status = 'playing';
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.solved = 0;
+      state.lives = 3;
+      state.wrongHistory = [];
+      state.particles = [];
+      state.nextDirQueue = [];
+      state.currentSpeedMs = cfg.baseSpeedMs;
+      state.scoreSubmitted = false;
+
+      // 初始蛇身（長度 3，位於左側中央往右移動）
+      state.snake = [
+        { x: 4, y: 6 },
+        { x: 3, y: 6 },
+        { x: 2, y: 6 }
+      ];
+      state.dir = { x: 1, y: 0 };
+
+      // 隱藏覆蓋層、顯示暫停鈕
+      document.getElementById('overlay-menu').classList.add('hidden');
+      document.getElementById('overlay-pause').classList.add('hidden');
+      document.getElementById('overlay-gameover').classList.add('hidden');
+      const btnPause = document.getElementById('btn-pause');
+      btnPause.classList.remove('hidden');
+      btnPause.classList.add('flex');
+
+      spawnNextProblem();
+      state.lastTickTime = performance.now();
+    }
+
+    // 結束遊戲
+    function triggerGameOver(reasonText) {
+      state.status = 'gameover';
+      sound.playGameOver();
+
+      document.getElementById('btn-pause').classList.add('hidden');
+      document.getElementById('gameover-reason').textContent = reasonText;
+      document.getElementById('final-score').textContent = state.score;
+      document.getElementById('final-solved').textContent = state.solved;
+      document.getElementById('final-max-combo').textContent = `${state.maxCombo}x`;
+
+      // 重置登錄表單
+      const submitBtn = document.getElementById('btn-submit-score');
+      const submitStatus = document.getElementById('submit-status');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '登錄';
+      submitStatus.classList.add('hidden');
+
+      // 渲染錯題回顧
+      const wrongListEl = document.getElementById('wrong-list');
+      document.getElementById('wrong-count-badge').textContent = `${state.wrongHistory.length} 題`;
+
+      if (state.wrongHistory.length === 0) {
+        wrongListEl.innerHTML = `<p class="text-emerald-300 text-center py-2 font-bold">太強了！本局零失誤 🎉</p>`;
+      } else {
+        wrongListEl.innerHTML = state.wrongHistory.map((item) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono-math">
+            <span class="text-white font-bold">${item.polyHTML}</span>
+            <span class="text-emerald-300 font-bold">= ${item.factors[0]}${item.factors[1]}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('overlay-gameover').classList.remove('hidden');
+    }
+
+    // 處理吃到因式邏輯
+    function handleEatFood(foodIndex) {
+      const food = state.foods[foodIndex];
+      const cfg = DIFF_CONFIG[state.difficulty];
+
+      // 檢查是否為目前還需要的正確因式
+      const matchIdx = state.remainingCorrect.indexOf(food.label);
+
+      if (matchIdx !== -1) {
+        // 吃到正確因式！
+        state.remainingCorrect.splice(matchIdx, 1);
+        state.filledSlots.push(food.label);
+        state.foods.splice(foodIndex, 1);
+
+        if (state.remainingCorrect.length === 1) {
+          // 吃到第 1 個因式
+          sound.playEatFirst();
+          const basePts = Math.round(30 * cfg.multiplier);
+          state.score += basePts;
+          spawnParticles(food.x, food.y, '#22d3ee', 14);
+          showToast(`答對第 1 個因式！+${basePts}`, 'info');
+          updateHUD();
+          return true; // 蛇身變長
+        } else {
+          // 吃到第 2 個因式 -> 完成整題！
+          sound.playSolveComplete();
+          state.solved += 1;
+          state.combo += 1;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+          const comboBonus = 1 + Math.min(state.combo - 1, 10) * 0.15;
+          const earned = Math.round(100 * cfg.multiplier * comboBonus);
+          state.score += earned;
+
+          spawnParticles(food.x, food.y, '#10b981', 26);
+          spawnParticles(food.x, food.y, '#fbbf24', 14);
+          showToast(`✨ 分解完成！Combo ${state.combo}x (+${earned})`, 'success');
+
+          // 隨解題數微幅提升速度
+          state.currentSpeedMs = Math.max(
+            cfg.minSpeedMs,
+            cfg.baseSpeedMs - state.solved * cfg.speedStep
+          );
+
+          updateHUD();
+
+          // 短暫停留 220ms 讓玩家看到插槽 2 填滿，再出下一題
+          setTimeout(() => {
+            if (state.status === 'playing') {
+              spawnNextProblem();
+            }
+          }, 220);
+          return true;
+        }
+      } else {
+        // 吃到錯誤干擾項
+        sound.playWrong();
+        state.foods.splice(foodIndex, 1);
+        state.lives -= 1;
+        state.combo = 0;
+
+        // 紅光閃爍
+        canvasWrapper.classList.remove('hurt-flash');
+        void canvasWrapper.offsetWidth;
+        canvasWrapper.classList.add('hurt-flash');
+
+        spawnParticles(food.x, food.y, '#f43f5e', 18);
+        showToast('常數項或中間項不合！愛心 -1', 'error');
+
+        // 記錄錯題（避免同一題重複加入）
+        const alreadyRecorded = state.wrongHistory.some(
+          (w) => w.polyHTML === state.currentProblem.polyHTML
+        );
+        if (!alreadyRecorded && state.currentProblem) {
+          state.wrongHistory.push({
+            polyHTML: state.currentProblem.polyHTML,
+            factors: [...state.currentProblem.factors]
+          });
+        }
+
+        updateHUD();
+
+        if (state.lives <= 0) {
+          triggerGameOver('愛心歸零，再接再厲！');
+        }
+        return false; // 吃錯不長身體
+      }
+    }
+
+    // 貪吃蛇單步邏輯更新
+    function stepGame() {
+      if (state.status !== 'playing') return;
+
+      // 從方向佇列取出下一個有效方向
+      if (state.nextDirQueue.length > 0) {
+        state.dir = state.nextDirQueue.shift();
+      }
+
+      const head = state.snake[0];
+      let nx = head.x + state.dir.x;
+      let ny = head.y + state.dir.y;
+
+      const cfg = DIFF_CONFIG[state.difficulty];
+
+      // 邊界檢查
+      if (cfg.wrapWalls) {
+        if (nx < 0) nx = GRID_COLS - 1;
+        if (nx >= GRID_COLS) nx = 0;
+        if (ny < 0) ny = GRID_ROWS - 1;
+        if (ny >= GRID_ROWS) ny = 0;
+      } else {
+        if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) {
+          triggerGameOver('撞到牆壁了！');
+          return;
+        }
+      }
+
+      // 先判斷本步是否會變長：只有不變長時，尾巴才會同時離開原格。
+      const foodIdx = state.foods.findIndex((f) => f.x === nx && f.y === ny);
+      const willGrow = foodIdx !== -1 && state.foods[foodIdx].isCorrect;
+      const hitSelf = state.snake.some((seg, index) =>
+        seg.x === nx && seg.y === ny && (willGrow || index < state.snake.length - 1)
+      );
+      if (hitSelf) {
+        triggerGameOver('撞到自己的身體了！');
+        return;
+      }
+
+      // 移動蛇頭
+      state.snake.unshift({ x: nx, y: ny });
+
+      // 檢查是否吃到因式
+      let grow = false;
+      if (foodIdx !== -1) {
+        grow = handleEatFood(foodIdx);
+      }
+
+      if (!grow) {
+        state.snake.pop();
+      }
+    }
+
+    // 繪製圓角矩形工具
+    function drawRoundRect(c, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.arcTo(x + w, y, x + w, y + h, radius);
+      c.arcTo(x + w, y + h, x, y + h, radius);
+      c.arcTo(x, y + h, x, y, radius);
+      c.arcTo(x, y, x + w, y, radius);
+      c.closePath();
+    }
+
+    // 主繪圖函式
+    function drawGame(now = performance.now()) {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w === 0 || h === 0) return;
+
+      const cellW = w / GRID_COLS;
+      const cellH = h / GRID_ROWS;
+
+      // 1. 背景與微光網格
+      ctx.fillStyle = '#090f1d';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+      ctx.lineWidth = 1;
+      for (let x = 1; x < GRID_COLS; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * cellW, 0);
+        ctx.lineTo(x * cellW, h);
+        ctx.stroke();
+      }
+      for (let y = 1; y < GRID_ROWS; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * cellH);
+        ctx.lineTo(w, y * cellH);
+        ctx.stroke();
+      }
+
+      // 若是簡單模式（可穿牆），繪製柔和的青色虛線邊框提示
+      if (DIFF_CONFIG[state.difficulty].wrapWalls) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(2, 2, w - 4, h - 4);
+        ctx.restore();
+      }
+
+      // 2. 繪製因式膠囊方塊
+      const fontSize = Math.max(11, Math.min(16, cellW * 0.34));
+      ctx.font = `800 ${fontSize}px "JetBrains Mono", "Noto Sans TC", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (const food of state.foods) {
+        const cx = (food.x + 0.5) * cellW;
+        const cy = (food.y + 0.5) * cellH;
+        const pulse = Math.sin(now * 0.005 + food.pulseOffset) * 1.5;
+
+        const textW = ctx.measureText(food.label).width;
+        const pillW = Math.max(cellW * 1.35, textW + 14);
+        const pillH = Math.max(cellH * 0.78, fontSize + 10);
+        const px = Math.max(4, Math.min(w - pillW - 4, cx - pillW / 2));
+        const py = Math.max(4, Math.min(h - pillH - 4, cy - pillH / 2 + pulse * 0.5));
+
+        // 膠囊發光底色
+        ctx.save();
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+        ctx.shadowBlur = 10;
+        const grad = ctx.createLinearGradient(px, py, px + pillW, py + pillH);
+        grad.addColorStop(0, '#1e293b');
+        grad.addColorStop(1, '#0f172a');
+        drawRoundRect(ctx, px, py, pillW, pillH, 10);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // 亮邊框
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+        ctx.restore();
+
+        // 因式文字
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(food.label, px + pillW / 2, py + pillH / 2 + 0.5);
+      }
+
+      // 3. 繪製貪吃蛇（從尾巴畫到頭，讓蛇頭在最上層）
+      for (let i = state.snake.length - 1; i >= 0; i--) {
+        const seg = state.snake[i];
+        const isHead = i === 0;
+        const ratio = 1 - i / Math.max(state.snake.length, 1);
+
+        const pad = isHead ? 1.5 : 2.5;
+        const sx = seg.x * cellW + pad;
+        const sy = seg.y * cellH + pad;
+        const sw = cellW - pad * 2;
+        const sh = cellH - pad * 2;
+
+        ctx.save();
+        if (isHead) {
+          ctx.shadowColor = 'rgba(34, 211, 238, 0.75)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = '#22d3ee';
+        } else {
+          // 漸層翡翠綠到深青色
+          const g = Math.round(180 + ratio * 50);
+          const b = Math.round(140 + ratio * 90);
+          ctx.fillStyle = `rgb(16, ${g}, ${b})`;
+        }
+
+        drawRoundRect(ctx, sx, sy, sw, sh, isHead ? 8 : 6);
+        ctx.fill();
+        ctx.restore();
+
+        // 蛇頭眼睛
+        if (isHead) {
+          const eyeR = Math.max(2, Math.min(3.8, cellW * 0.08));
+          const centerX = seg.x * cellW + cellW / 2;
+          const centerY = seg.y * cellH + cellH / 2;
+          const offsetForward = cellW * 0.18;
+          const offsetSide = cellH * 0.2;
+
+          let e1x, e1y, e2x, e2y;
+          if (state.dir.x === 1) {
+            e1x = centerX + offsetForward; e1y = centerY - offsetSide;
+            e2x = centerX + offsetForward; e2y = centerY + offsetSide;
+          } else if (state.dir.x === -1) {
+            e1x = centerX - offsetForward; e1y = centerY - offsetSide;
+            e2x = centerX - offsetForward; e2y = centerY + offsetSide;
+          } else if (state.dir.y === -1) {
+            e1x = centerX - offsetSide; e1y = centerY - offsetForward;
+            e2x = centerX + offsetSide; e2y = centerY - offsetForward;
+          } else {
+            e1x = centerX - offsetSide; e1y = centerY + offsetForward;
+            e2x = centerX + offsetSide; e2y = centerY + offsetForward;
+          }
+
+          ctx.fillStyle = '#090f1d';
+          ctx.beginPath();
+          ctx.arc(e1x, e1y, eyeR, 0, Math.PI * 2);
+          ctx.arc(e2x, e2y, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. 更新並繪製粒子特效
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 只在遊戲進行時執行動畫，避免選單與暫停畫面持續消耗 CPU。
+    let animationFrameId = null;
+    function gameLoop(now) {
+      animationFrameId = null;
+      if (state.status !== 'playing') return;
+      if (now - state.lastTickTime >= state.currentSpeedMs) {
+        state.lastTickTime = now;
+        stepGame();
+      }
+      drawGame(now);
+      if (state.status === 'playing') animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function startAnimationLoop() {
+      if (animationFrameId === null && state.status === 'playing') {
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // ==========================================
+    // 5. 操控與介面事件綁定
+    // ==========================================
+    function queueDirection(dx, dy) {
+      if (state.status !== 'playing') return;
+      const lastDir = state.nextDirQueue.length > 0
+        ? state.nextDirQueue[state.nextDirQueue.length - 1]
+        : state.dir;
+
+      // 不可直接 180 度反轉，也避免重複推入相同方向
+      if ((dx === -lastDir.x && dy === -lastDir.y) || (dx === lastDir.x && dy === lastDir.y)) {
+        return;
+      }
+      if (state.nextDirQueue.length < 2) {
+        state.nextDirQueue.push({ x: dx, y: dy });
+      }
+    }
+
+    function togglePause() {
+      if (state.status === 'playing') {
+        state.status = 'paused';
+        if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+        document.getElementById('overlay-pause').classList.remove('hidden');
+      } else if (state.status === 'paused') {
+        state.status = 'playing';
+        state.lastTickTime = performance.now();
+        document.getElementById('overlay-pause').classList.add('hidden');
+        startAnimationLoop();
+      }
+    }
+
+    // 鍵盤事件
+    window.addEventListener('keydown', (e) => {
+      // 若正在輸入暱稱，不攔截鍵盤
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          e.preventDefault();
+          queueDirection(0, -1);
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          e.preventDefault();
+          queueDirection(0, 1);
+          break;
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          e.preventDefault();
+          queueDirection(-1, 0);
+          break;
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          e.preventDefault();
+          queueDirection(1, 0);
+          break;
+        case ' ':
+          if (state.status === 'playing' || state.status === 'paused') {
+            e.preventDefault();
+            togglePause();
+          }
+          break;
+      }
+    });
+
+    // 虛擬方向鍵事件
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const handleDir = (e) => {
+        e.preventDefault();
+        const dir = btn.dataset.dir;
+        if (dir === 'UP') queueDirection(0, -1);
+        else if (dir === 'DOWN') queueDirection(0, 1);
+        else if (dir === 'LEFT') queueDirection(-1, 0);
+        else if (dir === 'RIGHT') queueDirection(1, 0);
+      };
+      btn.addEventListener('pointerdown', handleDir);
+    });
+
+    // 畫布觸控滑動手勢
+    let touchStartX = 0;
+    let touchStartY = 0;
+    canvasWrapper.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvasWrapper.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        queueDirection(dx > 0 ? 1 : -1, 0);
+      } else {
+        queueDirection(0, dy > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // 主選單難度選擇卡片
+    document.querySelectorAll('.diff-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.difficulty = card.dataset.diff;
+        document.querySelectorAll('.diff-card').forEach((c) => {
+          c.classList.remove('border-emerald-400', 'bg-emerald-950/50', 'border-amber-400', 'bg-amber-950/40', 'border-rose-400', 'bg-rose-950/40');
+          c.classList.add('border-slate-700', 'bg-slate-900/70');
+        });
+
+        card.classList.remove('border-slate-700', 'bg-slate-900/70');
+        if (state.difficulty === 'easy') card.classList.add('border-emerald-400', 'bg-emerald-950/50');
+        else if (state.difficulty === 'medium') card.classList.add('border-amber-400', 'bg-amber-950/40');
+        else card.classList.add('border-rose-400', 'bg-rose-950/40');
+
+        updateHUD();
+      });
+    });
+
+    // 各項按鈕事件
+    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-play-again').addEventListener('click', startGame);
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-resume').addEventListener('click', togglePause);
+
+    function returnToMenu() {
+      state.status = 'menu';
+      document.getElementById('overlay-pause').classList.add('hidden');
+      document.getElementById('overlay-gameover').classList.add('hidden');
+      document.getElementById('overlay-menu').classList.remove('hidden');
+      document.getElementById('btn-pause').classList.add('hidden');
+    }
+
+    document.getElementById('btn-quit-to-menu').addEventListener('click', returnToMenu);
+    document.getElementById('btn-gameover-menu').addEventListener('click', returnToMenu);
+
+    // 音效開關
+    document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
+      sound.enabled = !sound.enabled;
+      e.currentTarget.textContent = sound.enabled ? '🔊' : '🔇';
+      if (sound.enabled) sound.playEatFirst();
+    });
+
+    // 排行榜 Modal 控制
+    const modalLb = document.getElementById('modal-leaderboard');
+    function openLeaderboard() {
+      if (state.status === 'playing') togglePause();
+      modalLb.classList.remove('hidden');
+      renderLeaderboard();
+    }
+    document.getElementById('btn-open-leaderboard').addEventListener('click', openLeaderboard);
+    document.getElementById('btn-gameover-leaderboard').addEventListener('click', openLeaderboard);
+    document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+      modalLb.classList.add('hidden');
+    });
+
+    // 排行榜難度篩選按鈕
+    document.querySelectorAll('.lb-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentLbFilter = btn.dataset.filter;
+        document.querySelectorAll('.lb-filter-btn').forEach((b) => {
+          b.className = 'lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300';
+        });
+        btn.className = 'lb-filter-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950';
+        renderLeaderboard();
+      });
+    });
+
+    // 登錄分數按鈕
+    document.getElementById('btn-submit-score').addEventListener('click', async () => {
+      if (state.scoreSubmitted) return;
+      const input = document.getElementById('player-name-input');
+      const statusEl = document.getElementById('submit-status');
+      const btn = document.getElementById('btn-submit-score');
+
+      const name = input.value.trim();
+      if (!name) {
+        statusEl.textContent = '請先輸入暱稱再登錄喔！';
+        statusEl.className = 'text-xs text-rose-400 mt-1.5';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '登錄中...';
+
+      try {
+        await submitScoreToLeaderboard(name, state.score, state.difficulty, state.solved, state.maxCombo);
+        state.scoreSubmitted = true;
+        btn.textContent = '已登錄 ✓';
+        statusEl.textContent = '🎉 分數已成功登錄到排行榜！';
+        statusEl.className = 'text-xs text-emerald-300 mt-1.5';
+        statusEl.classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        btn.textContent = '重試';
+        statusEl.textContent = '登錄失敗，請稍後再試。';
+        statusEl.className = 'text-xs text-rose-400 mt-1.5';
+        statusEl.classList.remove('hidden');
+      }
+    });
+
+    // ==========================================
+    // 6. 啟動初始化
+    // ==========================================
+    window.onload = function () {
+      resizeCanvas();
+      updateHUD();
+      initLeaderboardBackend();
+      drawGame();
+    };
+  </script>
+</body>
+</html>
 
