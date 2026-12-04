@@ -6,7 +6,7 @@ window.campaignChapter = stage => chapters[stage];
 const readSave = key => {
   try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
 };
-const saved = readSave('chu-yue-campaign-v1');
+const saved = readSave('chu-han-campaign-v3');
 let adventureSave=saved.adventures||{};
 const sideProgress=Array.from({length:chapters.length},(_,i)=>[1,2].includes(saved.sideProgress?.[i])?saved.sideProgress[i]:0);
 let resupplyAvailable=saved.resupplyAvailable!==false;
@@ -28,7 +28,7 @@ let stage=0,index=0,hp=100,mp=0,selected=[],solved=false,shield=false,borrowed=f
 const q=()=>chapters[stage].questions[index];
 function save() {
   try {
-    localStorage.setItem('chu-yue-campaign-v1', JSON.stringify({
+    localStorage.setItem('chu-han-campaign-v3', JSON.stringify({
       unlocked, records, recruited:[...recruited], sideProgress, adventures:adventureSave, coins, weaponBonus, resupplyAvailable, name:$('name').value, mode:$('mode').value,
     }));
   } catch {}
@@ -36,7 +36,7 @@ function save() {
 $('name').value = saved.name ?? '';
 if (saved.mode === 'challenge') $('mode').value='challenge';
 function beep(ok){if(!sound)return;try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?600:180;g.gain.value=.04;o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.2);o.stop(a.currentTime+.2);o.onended=()=>a.close()}catch{}}
-function map(){ $('chapters').innerHTML=chapters.map((c,i)=>`<button class="chapter ${i===stage?'active':''}" data-stage="${i}" ${i>unlocked?'disabled':''}><span class="num">${['壹','貳','參','肆','伍'][i]}</span><span><strong>${c.name}</strong><small>${i>unlocked?'尚未解鎖':c.level+' · '+c.topic}</small></span><span class="tick">${records[i]?'✓':''}</span></button>`).join('');document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{if(+b.dataset.stage!==stage)start(+b.dataset.stage)})}
+function map(){ $('chapters').innerHTML=chapters.map((c,i)=>`<button class="chapter ${i===stage?'active':''}" data-stage="${i}" ${i>unlocked?'disabled':''}><span class="num">${['壹','貳','參','肆','伍'][i]}</span><span><strong>${c.name}</strong><small>${i>unlocked?'尚未解鎖':c.level}</small></span><span class="tick">${records[i]?'✓':''}</span></button>`).join('');document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{if(+b.dataset.stage!==stage)start(+b.dataset.stage)})}
 function update(){
   $('party').textContent='同行夥伴 '+recruited.size+' / 4';
   if(typeof window.villageSync==='function')window.villageSync();
@@ -46,7 +46,7 @@ function update(){
   $('crossbow').disabled=mp<30||cooldown>0||solved||failed;
   $('shield').disabled=mp<40||shield||solved||failed;
   $('arrows').disabled=borrowed||solved||failed;
-  $('progress').textContent='楚越征途 · 已完成 '+records.filter(Boolean).length+' / 5 關';
+  $('progress').textContent='楚漢征途 · 已完成 '+records.filter(Boolean).length+' / 5 關';
   $('selection').textContent=q().type==='multi'?(selected.length?'已選答案':'請選一項'):'可用半形或全形數字';
 }
 function start(s){clearInterval(timer);assisted.clear();stage=s;index=0;hp=100;mp=0;streak=0;cooldown=0;shield=false;borrowed=false;failed=false;stats={correct:0,attempts:0,hints:0};render();map()}
@@ -132,8 +132,8 @@ function complete() {
   const final = stage === chapters.length-1;
   const ally = chapter.ally;
   const offer = ally && !recruited.has(stage);
-  modal(`<div class="eyebrow">${final?'楚越戰記 · 完':'楚越戰記 · 本章落幕'}</div>
-    <h2>${final?'楚越停戰':chapter.name+' · 完成'}</h2><p>${chapter.ending}</p>${firstClear?'<p>首次通關獎勵：45 銅錢。</p>':''}
+  modal(`<div class="eyebrow">${final?'楚漢戰記 · 完':'楚漢戰記 · 本章落幕'}</div>
+    <h2>${final?'垓下戰事落幕':chapter.name+' · 完成'}</h2><p>${chapter.ending}</p>${firstClear?'<p>首次通關獎勵：45 銅錢。</p>':''}
     <div class="report"><div><b>${rating}%</b>獨立首答正確率</div><div><b>${hp}</b>剩餘兵力</div><div><b>${stats.hints}</b>提示次數</div></div>
     ${offer?`<div class="recruit-offer"><strong>${ally.name} · ${ally.title}</strong><p>${missionLabel(stage)}</p>${canRecruit(stage)?`<p>「${ally.line}」</p><button class="primary" id="recruit-ally">邀請${ally.name}加入</button>`:'<p>完成指定任務後，可從同行名冊邀請加入。</p>'}</div>`:''}
     <button class="primary" id="continue">${final?'重遊第一章':'返回營地，展開下一章'} →</button>`);
@@ -182,7 +182,7 @@ $('party').onclick = function showParty() {
     const portrait=window.characterArt?.portrait('ally-'+i)??'';
     return `<div class="party-entry"><div class="party-portrait">${portrait}</div><div class="party-identity"><b>${ally.name}</b> · ${ally.title}<small>${ally.effect}</small>${design?`<small>${design.detail}</small>`:''}${recruited.has(i)?'<small>已加入 · 可選擇出戰</small>':`<small>${missionLabel(i)}</small>`}</div><div>${action}</div></div>`;
   }).join('');
-  modal('<div class="eyebrow">楚越戰記 · 同行名冊</div><h2>同行夥伴</h2><p>通關並完成指定任務後可邀請夥伴。加入後可選擇出戰，並可在每章主線戰鬥中援助一次。</p><button class="dialog-choice" id="character-gallery">查看人物圖鑑</button>'+roster);
+  modal('<div class="eyebrow">楚漢戰記 · 同行名冊</div><h2>同行夥伴</h2><p>通關並完成指定任務後可邀請夥伴。加入後可選擇出戰，並可在每章主線戰鬥中援助一次。</p><button class="dialog-choice" id="character-gallery">查看人物圖鑑</button>'+roster);
   $('character-gallery').onclick=()=>showCharacterGallery(0);
   document.querySelectorAll('[data-recruit]').forEach(button=>button.onclick=()=>{
     if(recruit(Number(button.dataset.recruit))) showParty();
@@ -206,7 +206,7 @@ function showCharacterGallery(selected) {
     return `<figure class="design-card">${window.characterArt.portrait(id)}<figcaption><strong>${profile.name}</strong>${profile.detail?`<small>${profile.detail}</small>`:''}</figcaption></figure>`;
   }).join('');
   const tabs=groups.map(([title],i)=>`<button class="dialog-choice" data-design-group="${i}" aria-pressed="${i===selected}">${title}</button>`).join('');
-  modal(`<div class="eyebrow">楚越戰記 · 人物圖鑑</div><h2>楚越人物圖鑑</h2><div class="design-tabs">${tabs}</div><div class="design-grid">${cards}</div><button class="dialog-choice" id="back-to-party">返回同行名冊</button>`);
+  modal(`<div class="eyebrow">楚漢戰記 · 人物圖鑑</div><h2>楚漢人物圖鑑</h2><div class="design-tabs">${tabs}</div><div class="design-grid">${cards}</div><button class="dialog-choice" id="back-to-party">返回同行名冊</button>`);
   document.querySelectorAll('[data-design-group]').forEach(button=>button.onclick=()=>showCharacterGallery(Number(button.dataset.designGroup)));
   $('back-to-party').onclick=()=> $('party').click();
   document.querySelector('[data-design-group][aria-pressed="true"]')?.focus();
@@ -221,18 +221,18 @@ $('crossbow').onclick=()=>{
 $('shield').onclick=()=>{if($('shield').disabled)return;mp-=40;shield=true;seconds+=15;feedback('堅盾護陣已布下：抵擋下一次反擊；挑戰模式延長 15 秒。');tick();update()};
 $('arrows').onclick=()=>{
   if(borrowed||solved||failed)return;
-  const [prompt,answer,explain]=window.chuYueCampaign.patrol(stage,stage+3);
-  modal('<h2>軍報校驗</h2><p>'+prompt+'</p><form id="reserve-form"><label>未知數的值 <input id="reserve-answer" maxlength="100" required></label> <button class="primary">核對</button><p id="reserve-result" role="status"></p></form>');
+  const task=window.chuYueCampaign.patrol(stage,stage+3);
+  modal('<h2>軍報校驗</h2><p>'+task.prompt+'</p><form id="reserve-form"><label>未知數的值 <input id="reserve-answer" maxlength="100" required></label> <button class="primary">核對</button><p id="reserve-result" role="status"></p></form>');
   $('reserve-form').onsubmit=e=>{
     e.preventDefault();
     if(borrowed)return;
-    const verdict=algebra.grade({kind:'solve',values:[answer],hint:explain},[$('reserve-answer').value]);
+    const verdict=algebra.grade(task,[$('reserve-answer').value]);
     if(!verdict.ok){$('reserve-result').textContent=verdict.message;return;}
     borrowed=true;mp=Math.min(100,mp+15);$('modal').close();
-    feedback('軍報已核對，獲得 15 點謀略。 '+explain);update();
+    feedback('軍報已核對，獲得 15 點謀略。 '+task.explain);update();
   };
 };
-$('guide').onclick=()=>modal('<h2>楚越戰地手冊</h2><ol><li>到村莊探索。WASD 移動、拖曳或啟用滑鼠轉向，按 E 與附近人物對話。M 開啟全景圖，可點道路或人物自動前往。</li><li>列式破陣、化簡破甲、求解制勝。每陣有一個或多個步驟，答對後推進，答錯有提示並扣兵力。</li><li>求解可填整數、負數、分數或 x＝數值。文字題需填單位，驗算題要分別計算兩邊。</li><li>通關與指定支線都完成後，可以招募並選擇夥伴出戰。支線進度與存檔保存在此瀏覽器。</li></ol><label>模式 <select id="mobile-mode"><option value="learn">研習 · 不限時</option><option value="challenge">挑戰 · 每題 45 秒</option></select></label><p>切換模式會重新開始當前主線戰鬥。</p>');
+$('guide').onclick=()=>modal('<h2>楚漢戰地手冊</h2><ol><li>到村莊探索。WASD 移動、拖曳或啟用滑鼠轉向，按 E 與附近人物對話。M 開啟全景圖，可點道路或人物自動前往。</li><li>列式破陣、化簡破甲、求解制勝。每陣有一個或多個步驟，答對後推進，答錯有提示並扣兵力。</li><li>求解可填整數、負數、分數或 x＝數值。文字題需填單位，驗算題要分別計算兩邊。</li><li>通關與指定支線都完成後，可以招募並選擇夥伴出戰。支線進度與存檔保存在此瀏覽器。</li></ol><label>模式 <select id="mobile-mode"><option value="learn">研習 · 不限時</option><option value="challenge">挑戰 · 每題 45 秒</option></select></label><p>切換模式會重新開始當前主線戰鬥。</p>');
 $('journal').onclick=()=>modal('<h2>軍師手札</h2><p>設未知數及單位，再列等式。用分配律去括號並合併同類項。等式兩邊同時運算，最後代回原式驗算。</p>'+chapters.map((c,i)=>'<p><b>第 '+(i+1)+' 關 · '+c.name+'</b><br>'+(records[i]?'已完成 · 獨立首答 '+records[i].accuracy+'% · 提示 '+records[i].hints+' 次':i<=unlocked?'待挑戰':'尚未解鎖')+'</p>').join(''));
 $('modal').addEventListener('change',e=>{if(e.target.id==='mobile-mode'){$('mode').value=e.target.value;save();$('modal').close();start(stage)}});$('modal').querySelector('.close').onclick=()=>$('modal').close();$('sound').onclick=()=>{sound=!sound;$('sound').textContent='音效：'+(sound?'開':'關');$('sound').setAttribute('aria-pressed',String(sound));beep(true)};$('mode').onchange=()=>{save();start(stage)};$('name').onchange=save;
 window.villageGame={

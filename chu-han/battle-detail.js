@@ -19,7 +19,7 @@
     river+ship(45,182,1)+ship(288,176,.85)+ship(713,186,1.05)+deck,
     wall,
     road+tent(8,'#855248')+tent(744,'#527e7e')+'<path d="M413 202h170v16H413Z" fill="#cdc199"/>'
-  ].map(scene=>scene+flag(140,'#9d483e','楚')+flag(846,'#366e79','越'));
+  ].map(scene=>scene+flag(140,'#9d483e','漢')+flag(846,'#366e79','楚'));
   const backdrop=document.createElementNS('http://www.w3.org/2000/svg','svg');
   backdrop.setAttribute('class','arena-detail');
   backdrop.setAttribute('viewBox','0 0 1000 330');

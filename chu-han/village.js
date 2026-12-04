@@ -2,11 +2,11 @@
 (() => {
 const el=id=>document.getElementById(id), main=document.querySelector('main');
 main.insertAdjacentHTML('afterbegin',`<nav class="world-tabs" aria-label="遊戲場景"><button id="village-tab" aria-pressed="true">⌂ 村莊探索</button><button id="combat-tab" aria-pressed="false">⚔ 前往戰場</button><span>走訪驛站 · 整備出征</span></nav>`);
-document.querySelector('.campaign-brief').insertAdjacentHTML('afterend',`<section id="village" aria-label="村莊探索"><div class="village-heading"><div><span class="eyebrow">CHU–YUE CAMP · 楚越軍營</span><h2 id="world-name">楚越軍營</h2><p id="world-terrain"></p></div><span id="village-resources"></span></div><div class="village-map" id="village-map" tabindex="0" role="group" aria-label="第一人稱村莊。方向鍵或 WASD 移動，滑鼠轉向，E 對話。"><canvas id="village-3d" class="village-scene" aria-hidden="true"></canvas><div id="village-npcs"></div><span class="map-corner">第一人稱 <strong>3D</strong></span><div class="proximity" id="proximity" aria-live="polite">靠近人物，按 E 對話</div></div><div class="village-controls"><div class="movement-pad" aria-label="移動控制"><button data-move="turn-left" aria-label="向左轉">↶</button><button data-move="turn-right" aria-label="向右轉">↷</button><button data-move="up" aria-label="向上走">↑</button><button data-move="strafe-left" aria-label="向左移動">←</button><button data-move="down" aria-label="向下走">↓</button><button data-move="strafe-right" aria-label="向右移動">→</button></div><p>方向鍵 / WASD 沿道路移動 · Shift 跑步 · M 全景圖<br><small>點畫面地面自動走到道路 · 觸控可拖曳轉向 · E 對話</small></p><button id="open-map" type="button">全景圖 (M)</button><button id="mouse-look" type="button" aria-pressed="false">滑鼠轉向</button><button id="side-quest" type="button">支線任務</button><button id="talk" class="primary" disabled>靠近人物交談</button></div><p class="village-tip" id="village-tip">沿商街找武器店、招募所和草藥鋪。點全景圖的道路可自動前往。紅色標記是越軍巡兵，靠近會引來追擊。</p></section>`);
+document.querySelector('.campaign-brief').insertAdjacentHTML('afterend',`<section id="village" aria-label="村莊探索"><div class="village-heading"><div><span class="eyebrow">HAN CAMP · 楚漢軍營</span><h2 id="world-name">楚漢軍營</h2><p id="world-terrain"></p></div><span id="village-resources"></span></div><div class="village-map" id="village-map" tabindex="0" role="group" aria-label="第一人稱村莊。方向鍵或 WASD 移動，滑鼠轉向，E 對話。"><canvas id="village-3d" class="village-scene" aria-hidden="true"></canvas><div id="village-npcs"></div><span class="map-corner">第一人稱 <strong>3D</strong></span><div class="proximity" id="proximity" aria-live="polite">靠近人物，按 E 對話</div></div><div class="village-controls"><div class="movement-pad" aria-label="移動控制"><button data-move="turn-left" aria-label="向左轉">↶</button><button data-move="turn-right" aria-label="向右轉">↷</button><button data-move="up" aria-label="向上走">↑</button><button data-move="strafe-left" aria-label="向左移動">←</button><button data-move="down" aria-label="向下走">↓</button><button data-move="strafe-right" aria-label="向右移動">→</button></div><p>方向鍵 / WASD 沿道路移動 · Shift 跑步 · M 全景圖<br><small>點畫面地面自動走到道路 · 觸控可拖曳轉向 · E 對話</small></p><button id="open-map" type="button">全景圖 (M)</button><button id="mouse-look" type="button" aria-pressed="false">滑鼠轉向</button><button id="side-quest" type="button">支線任務</button><button id="talk" class="primary" disabled>靠近人物交談</button></div><p class="village-tip" id="village-tip">沿商街找武器店、招募所和草藥鋪。點全景圖的道路可自動前往。紅色標記是楚軍巡兵，靠近會引來追擊。</p></section>`);
 document.body.insertAdjacentHTML('beforeend','<dialog id="village-dialog" class="world-dialog" aria-labelledby="npc-speaker"><div class="npc-dialog-head"><div id="npc-portrait"></div><div><div class="eyebrow" id="npc-role"></div><h2 id="npc-speaker"></h2></div><button id="dialog-close" aria-label="結束對話">×</button></div><p id="npc-line" aria-live="polite"></p><div id="npc-choices"></div><small>E / 空白鍵 繼續對話 · Esc 離開</small></dialog>');
 const campCharacters=[
   {id:'teacher',name:'子簡',role:'師長 · 指點迷津'},
-  {id:'officer',name:'校尉屈瑤',role:'友軍 · 兵力整備'},
+  {id:'officer',name:'校尉樊同',role:'友軍 · 兵力整備'},
   {id:'villager',name:'申桑',role:'糧道記錄員 · 交換軍情'},
   {id:'guard',name:'前線守衛',role:'友軍 · 引路出征'},
 ];
@@ -20,7 +20,7 @@ minimap.setAttribute('aria-hidden','true');
 map.append(minimap);
 let minimapPlayer;
 const positions={};
-try { Object.assign(positions,JSON.parse(localStorage.getItem('chu-yue-world-v1')||'{}')); } catch {}
+try { Object.assign(positions,JSON.parse(localStorage.getItem('chu-han-world-v3')||'{}')); } catch {}
 const patrols=window.createPatrols({
   map, routes:()=>world.routes, canStand, clearSegment, anchor, roadAllowed:(x,y)=>navigator?.isRoad(x,y)??false,
   safeZone:(x,y)=>Math.hypot(x-world.spawn.x,y-world.spawn.y)<190,
@@ -29,7 +29,7 @@ const patrols=window.createPatrols({
   retreat(){
     pos={...world.spawn};
     heading=0;
-    el('village-tip').textContent='部隊已撤回營地。可向校尉屈瑤查詢補給資格。';
+    el('village-tip').textContent='部隊已撤回營地。可向校尉樊同查詢補給資格。';
     map.focus({preventScroll:true});
     savePosition();
   },
@@ -53,7 +53,7 @@ function canStand(x,y){
 function savePosition(){
   if(loadedStage<0)return;
   positions[loadedStage]={...pos,heading,seen:[...seen],operation,introduced,layoutVersion:world.layoutVersion};
-  try{localStorage.setItem('chu-yue-world-v1',JSON.stringify(positions));}catch{}
+  try{localStorage.setItem('chu-han-world-v3',JSON.stringify(positions));}catch{}
 }
 function npcMarkup(){el('village-npcs').innerHTML=npcs.map(n=>`<button class="village-npc" id="npc-${n.id}" aria-label="與${n.name}對話"><span class="quest-marker">${seen.has(n.id)?'⋯':'!'}</span><span class="walker-label">${n.name}</span></button>`).join('');npcs.forEach(n=>el('npc-'+n.id).onclick=()=>approach(n));}
 function show(activeMap){if(!activeMap)releaseMouse();active=activeMap;window.overworldActive=activeMap;held.clear();destination=null;main.classList.toggle('exploring',activeMap);el('village-tab').setAttribute('aria-pressed',String(activeMap));el('combat-tab').setAttribute('aria-pressed',String(!activeMap));if(activeMap){sync();map.focus({preventScroll:true})}else el('prompt').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});}
@@ -63,7 +63,7 @@ function loadWorld(stage){
   world.solids=[...world.buildings,world.landmark,...world.cliffs];
   npcs=[...world.people.map(person=>({...campCharacters.find(n=>n.id===person.id),...person})),
     world.sideQuest,...world.animals.map(a=>({...a,name:a.animal==='goat'?'山羊':'小雞',role:'村落動物'})),
-    ...world.encounters,...world.merchants.map(shop=>({...shop,shop:true,role:'楚越商街 · '+window.chuYueWorld.shops[shop.id].name}))];
+    ...world.encounters,...world.merchants.map(shop=>({...shop,shop:true,role:'楚漢商街 · '+window.chuYueWorld.shops[shop.id].name}))];
   navigator=window.createRoadNavigator(world,{canStand,clearSegment});
   world.treeModels=world.treeModels.filter(t=>navigator.distance(t.x,t.z)>world.roadWidth/2+t.size*.4);
   const stored=positions[stage];
@@ -106,7 +106,7 @@ function updateOperation(){
   const marker=el('mission-marker'), objective=world.objectives[operation];
   marker.hidden=!objective;
   if(objective)marker.querySelector('.walker-label').textContent=objective.title;
-  el('village-tip').textContent=objective?'任務 '+(operation+1)+' / 3 · '+objective.title+'。可點選地圖上的驚嘆號前往。':state.stage===4?'任務 3 / 3 · 到議營核對停戰條件。':'任務 3 / 3 · 前往戰場，迎戰'+window.campaignChapter(state.stage).enemy+'。';
+  el('village-tip').textContent=objective?'任務 '+(operation+1)+' / 3 · '+objective.title+'。可點選地圖上的驚嘆號前往。':state.stage===4?'任務 3 / 3 · 到垓下核對撤離方案。':'任務 3 / 3 · 前往戰場，迎戰'+window.campaignChapter(state.stage).enemy+'。';
 }
 function finishOperation(objective){
   operation++;
@@ -129,12 +129,12 @@ function openFront(){
     const [speaker,words]=chapter.dialogue.slice(turn,turn+2);
     const id=speaker==='年輕軍師'?'player':'enemy-'+state.stage;
     el('npc-speaker').textContent=speaker;
-    el('npc-role').textContent=state.stage===4?'楚越議帳':'戰前對峙';
+    el('npc-role').textContent=state.stage===4?'垓下對陣':'戰前對峙';
     showNpcAppearance(id,speaker);
     el('npc-line').textContent='「'+words+'」';
     el('npc-choices').replaceChildren();
     if(turn+2<chapter.dialogue.length)addChoice('繼續',()=>{turn+=2;showLine();},true);
-    else addChoice(state.stage===4?'開始核對停戰條件':'開始首領戰',()=>{introduced=true;savePosition();finish();show(false);},true);
+    else addChoice(state.stage===4?'開始垓下決戰':'開始首領戰',()=>{introduced=true;savePosition();finish();show(false);},true);
   }
   choosing=true;
   showLine();
@@ -398,7 +398,7 @@ function choices() {
 function shopMenu(shop, message){
   sync();
   const store=window.chuYueWorld.shops[shop.id];
-  el('npc-role').textContent='楚越商街 · 銅錢 '+state.coins;
+  el('npc-role').textContent='楚漢商街 · 銅錢 '+state.coins;
   el('npc-speaker').textContent=store.keeper;
   showNpcAppearance(shop.id,shop.name);
   el('npc-line').textContent=message ?? store.intro ?? '選擇要購買的物品。';
@@ -460,7 +460,7 @@ function talk(n,normal=false){if(!active||dialog.open)return;
     el('npc-choices').replaceChildren();
     addChoice(n.action,()=>{
       const tasks=window.chuYueCampaign.scoutTask(state.stage,operation+1);
-      const preferred=state.stage===4&&operation===1?'verify':state.stage===4?'model':null;
+      const preferred=state.stage===4&&operation===1?'verify':state.stage===3?'model':null;
       const task=tasks.find(task=>task.kind===preferred)||tasks.find(task=>task.type!=='multi');
       const area=el('npc-choices');area.replaceChildren();
       el('npc-line').textContent=task.prompt;

@@ -1,7 +1,7 @@
 (() => {
 const {portrait}=window.characterDesign;
 let battleLeader='player', commanderName='';
-try{battleLeader=localStorage.getItem('chu-yue-leader-v1')||'player';}catch{}
+try{battleLeader=localStorage.getItem('chu-han-leader-v3')||'player';}catch{}
 const hero=()=>'<canvas class="battle-model" width="480" height="480" role="img" aria-label="'+window.characterDesign.profile(battleLeader).name+'的戰鬥模型" hidden></canvas>'+portrait(battleLeader);
 let mainModel;
 function animateModel(canvas,id='combat-player',{facing=1,angle=()=>-.45,visible=()=>!canvas.closest('main')?.classList.contains('exploring')}={}){
@@ -115,7 +115,7 @@ window.chooseBattleLeader=id=>{
   if(!party.some(member=>member.id===id))return false;
   battleLeader=id;
   select.value=id;
-  try{localStorage.setItem('chu-yue-leader-v1',battleLeader);}catch{}
+  try{localStorage.setItem('chu-han-leader-v3',battleLeader);}catch{}
   drawHero();
   return true;
 };

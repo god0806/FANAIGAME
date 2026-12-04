@@ -1,16 +1,16 @@
 (() => {
   const troops = [
-    {name:'越軍斥候',kind:'scout',speed:56,attack:4},
-    {name:'越軍刀盾兵',kind:'guard',speed:38,attack:6},
-    {name:'越軍弓手',kind:'archer',speed:46,attack:5},
-    {name:'越營水軍',kind:'sailor',speed:51,attack:6},
-    {name:'越軍驍將',kind:'veteran',speed:39,attack:8},
-    {name:'越軍長槍兵',kind:'spearman',speed:42,attack:6},
-    {name:'越營游擊兵',kind:'raider',speed:60,attack:5},
-    {name:'越軍山寨衛',kind:'fireguard',speed:36,attack:8},
+    {name:'楚軍斥候',kind:'scout',speed:56,attack:4},
+    {name:'楚軍刀盾兵',kind:'guard',speed:38,attack:6},
+    {name:'楚軍弓手',kind:'archer',speed:46,attack:5},
+    {name:'楚營水軍',kind:'sailor',speed:51,attack:6},
+    {name:'楚軍驍將',kind:'veteran',speed:39,attack:8},
+    {name:'楚軍長槍兵',kind:'spearman',speed:42,attack:6},
+    {name:'楚營游擊兵',kind:'raider',speed:60,attack:5},
+    {name:'楚軍山寨衛',kind:'fireguard',speed:36,attack:8},
   ];
   const rosters = [[0,2,5],[6,1,2,0],[3,5,2,1],[7,4,5,2],[4,6,1,5]];
-  const stageTitles=['雲柵','青樟','長蘆','盤嶂','白蘋'];
+  const stageTitles=['漢中','陳倉','鞏洛','滎陽','垓下'];
   const random=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   function question(stage) {
     return window.chuYueCampaign.patrol(stage,Math.floor(Math.random()*150));
@@ -24,12 +24,12 @@
     const dialog=document.createElement('dialog');
     dialog.className='patrol-dialog';
     dialog.setAttribute('aria-labelledby','patrol-title');
-    dialog.innerHTML=`<div class="eyebrow">楚越軍情 · 巡邏突襲</div><h2 id="patrol-title"></h2>
+    dialog.innerHTML=`<div class="eyebrow">楚漢軍情 · 巡邏突襲</div><h2 id="patrol-title"></h2>
       <div class="patrol-arena"><div class="patrol-hero"></div><span>對陣</span><div class="patrol-foe"></div></div>
       <div class="patrol-health">兵力 <strong></strong></div>
       <p class="patrol-feedback" role="status"></p>
       <form class="patrol-form"><label for="patrol-answer">算出軍令，反擊敵兵</label><p class="patrol-expression"></p>
-        <div class="patrol-actions"><input id="patrol-answer" autocomplete="off" maxlength="28" placeholder="整數、分數或 x＝數值"><button class="primary" type="submit">確認反擊</button></div></form>
+        <div class="patrol-actions"><input id="patrol-answer" autocomplete="off" maxlength="28" placeholder="依軍令填式子或等式"><button class="primary" type="submit">確認反擊</button></div></form>
       <button class="patrol-exit" type="button">撤回營地</button>`;
     document.body.append(dialog);
     const find=selector=>dialog.querySelector(selector);
@@ -85,7 +85,7 @@
       find('.patrol-health strong').textContent=result.hp+' / 100';
       message.textContent=opening?`${active.enemy.name}先發突襲！`:'反擊落空，敵兵再次進攻！';
       message.textContent+=result.blocked?'掩護擋下這一擊。':`兵力 −${result.loss}。`;
-      if(!opening)message.textContent+=active.drill[2];
+      if(!opening)message.textContent+=active.drill.explain;
       dialog.classList.remove('patrol-strike');
       void dialog.offsetWidth;
       dialog.classList.add('patrol-strike');
@@ -105,7 +105,7 @@
       const visible=()=>dialog.open;
       active.heroModel=window.mountPatrolFighter(find('.patrol-hero'),leader,window.characterDesign.profile(leader).name,1,visible);
       active.foeModel=window.mountPatrolFighter(find('.patrol-foe'),window.characterDesign.key(enemy),enemy.name,-1,visible);
-      find('.patrol-expression').textContent=active.drill[0];
+      find('.patrol-expression').textContent=active.drill.prompt;
       dialog.classList.remove('patrol-won');
       form.hidden=false;
       input.value='';
@@ -136,7 +136,7 @@
       event.preventDefault();
       if(!active||active.won||form.hidden)return;
       if(!input.value.trim()){message.textContent='請填寫未知數的值。';return;}
-      const verdict=window.chuYueAlgebra.grade({kind:'solve',values:[active.drill[1]],hint:active.drill[2]},[input.value]);
+      const verdict=window.chuYueAlgebra.grade(active.drill,[input.value]);
       if(!verdict.ok){
         attack(false);
         message.textContent+=' '+verdict.message;
@@ -151,7 +151,7 @@
       if(active.round<(active.objective?.rounds??1)){
         active.round++;
         active.drill=question(stage);
-        find('.patrol-expression').textContent=active.drill[0];
+        find('.patrol-expression').textContent=active.drill.prompt;
         message.textContent='護衛 '+active.round+' / '+active.objective.rounds;
         input.value='';
         active.heroModel?.strike();
@@ -166,7 +166,7 @@
       const gain=window.villageGame.patrolReward();
       dialog.classList.add('patrol-won');
       active.heroModel?.strike();
-      message.textContent=`已擊退${active.enemy.name}。銅錢 +12。`+(gain?`謀略 +${gain}。`:'謀略已滿。')+(' '+active.drill[2]);
+      message.textContent=`已擊退${active.enemy.name}。銅錢 +12。`+(gain?`謀略 +${gain}。`:'謀略已滿。')+(' '+active.drill.explain);
       form.hidden=true;
       exit.textContent='繼續探索';
       exit.focus();

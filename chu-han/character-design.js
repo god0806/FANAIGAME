@@ -2,27 +2,27 @@
 window.characterDesign = (() => {
   const designs = {
     player:   {name:'年輕軍師', main:'#32756c', dark:'#224b4b', trim:'#cdb779', hat:'topknot', tool:'bamboo', figure:1, face:'youth'},
-    'ally-0': {name:'屈禾', main:'#718ba9', dark:'#263a53', trim:'#dce5ec', hat:'plume', tool:'spear', figure:1.08, face:'youth', armor:true, cape:'#e4e5df', jewel:'#5c8cb6', detail:'白纓銀盔、層疊銀甲與青色護頸，披白袍持長槍。'},
-    'ally-1': {name:'景蘅', main:'#eeebde', dark:'#254454', trim:'#388b91', hat:'scholar', tool:'fan', figure:.98, face:'beard', jewel:'#5fbebd', detail:'青碧金飾高冠、白袍藍襟、長鬚與白羽扇。'},
-    'ally-2': {name:'申浦', main:'#4e637e', dark:'#263749', trim:'#d4ad70', hat:'court', tool:'scroll', figure:1.06, face:'moustache', jewel:'#83a59a', detail:'靛藍長袍繡邊、展翅文冠與外交卷冊。'},
-    'ally-3': {name:'昭絮', main:'#56565b', dark:'#30292b', trim:'#b28a53', hat:'veteran', tool:'whip', figure:1.19, face:'elder', armor:true, cape:'#8c3c2f', jewel:'#8c3e38', detail:'灰白鬚髮、深鋼重甲與銅飾，手持節節相連的鐵鞭。'},
+    'ally-0': {name:'張良', main:'#718ba9', dark:'#263a53', trim:'#dce5ec', hat:'plume', tool:'spear', figure:1.08, face:'youth', armor:true, cape:'#e4e5df', jewel:'#5c8cb6', detail:'白纓銀盔、層疊銀甲與青色護頸，披白袍持長槍。'},
+    'ally-1': {name:'蕭何', main:'#eeebde', dark:'#254454', trim:'#388b91', hat:'scholar', tool:'fan', figure:.98, face:'beard', jewel:'#5fbebd', detail:'青碧金飾高冠、白袍藍襟、長鬚與白羽扇。'},
+    'ally-2': {name:'韓信', main:'#4e637e', dark:'#263749', trim:'#d4ad70', hat:'court', tool:'scroll', figure:1.06, face:'moustache', jewel:'#83a59a', detail:'靛藍長袍繡邊、展翅文冠與外交卷冊。'},
+    'ally-3': {name:'陳平', main:'#56565b', dark:'#30292b', trim:'#b28a53', hat:'veteran', tool:'whip', figure:1.19, face:'elder', armor:true, cape:'#8c3c2f', jewel:'#8c3e38', detail:'灰白鬚髮、深鋼重甲與銅飾，手持節節相連的鐵鞭。'},
     teacher: {name:'子簡',main:'#dad4b8',dark:'#435343',trim:'#b49661',hat:'scholar',tool:'bamboo',figure:1.04,face:'elder',detail:'米色長袍、灰鬚和成卷竹簡。'},
-    officer: {name:'校尉屈瑤',main:'#863f43',dark:'#48333b',trim:'#e1aa67',hat:'plume',tool:'scroll',figure:1.01,face:'smile',armor:true,detail:'赤褐楚甲、銅色鑲邊，手執點名冊。'},
+    officer: {name:'校尉樊同',main:'#863f43',dark:'#48333b',trim:'#e1aa67',hat:'plume',tool:'scroll',figure:1.01,face:'smile',armor:true,detail:'赤褐楚甲、銅色鑲邊，手執點名冊。'},
     villager: {name:'申桑',main:'#7e8959',dark:'#404839',trim:'#d8c68b',hat:'wrap',tool:'ledger',figure:.95,face:'youth',detail:'深綠短袍、灰布頭巾，攜帶糧道簿。'},
-    guard: {name:'楚軍守衛',main:'#875048',dark:'#56362f',trim:'#d8ad75',hat:'helmet',tool:'halberd',figure:1.07,face:'plain',armor:true},
-    weapons: {name:'銅匠昭鉉',main:'#946b54',dark:'#583f39',trim:'#d2ac76',hat:'band',tool:'staff',figure:1.04,face:'plain',detail:'工匠布帽、棕色圍腰與試重的木杖。'},
+    guard: {name:'漢軍守衛',main:'#875048',dark:'#56362f',trim:'#d8ad75',hat:'helmet',tool:'halberd',figure:1.07,face:'plain',armor:true},
+    weapons: {name:'銅匠季鉉',main:'#946b54',dark:'#583f39',trim:'#d2ac76',hat:'band',tool:'staff',figure:1.04,face:'plain',detail:'工匠布帽、棕色圍腰與試重的木杖。'},
     supplies: {name:'招募官孟岑',main:'#686b72',dark:'#474b51',trim:'#deb477',hat:'court',tool:'scroll',figure:1.03,face:'plain',detail:'墨色文冠、細繡領邊和同行名冊。'},
-    inn: {name:'藥師蘅艾',main:'#75917a',dark:'#3d5745',trim:'#b4c39a',hat:'wrap',tool:'potion',figure:.94,face:'youth',detail:'灰綠衣襟、頭巾與棕陶藥罐。'},
-    scout:    {name:'越軍斥候', main:'#98604f', dark:'#593e3b', trim:'#c68e6a', hat:'band', tool:'dagger', figure:.87, face:'plain'},
-    shieldman:{name:'越軍刀盾兵', main:'#954c43', dark:'#542f34', trim:'#b4a080', hat:'helmet', tool:'shield', figure:1.14, face:'plain', armor:true},
-    archer:   {name:'越軍弓手', main:'#ad7753', dark:'#67493a', trim:'#d1b487', hat:'hood', tool:'bow', figure:.91, face:'plain'},
-    sailor:   {name:'越營水軍', main:'#696f93', dark:'#3d4968', trim:'#c0ab86', hat:'wrap', tool:'oar', figure:1, face:'moustache'},
-    veteran:  {name:'越軍驍將', main:'#8d4655', dark:'#492c39', trim:'#dab77b', hat:'veteran', tool:'halberd', figure:1.17, face:'beard', armor:true},
-    'enemy-0':{name:'蘭辛', main:'#9c513c', dark:'#56332d', trim:'#d5a46b', hat:'plume', tool:'bow', figure:1.1, face:'moustache', armor:true},
-    'enemy-1':{name:'沅瓦', main:'#83668f', dark:'#49395e', trim:'#dbbf9b', hat:'court', tool:'ledger', figure:1, face:'beard'},
-    'enemy-2':{name:'棠鰲', main:'#a4784d', dark:'#5b4338', trim:'#e0bc76', hat:'hood', tool:'halberd', figure:1.16, face:'moustache', armor:true},
-    'enemy-3':{name:'石菱', main:'#4f748e', dark:'#2d4058', trim:'#c2c6be', hat:'plume', tool:'halberd', plume:'#bb3634', figure:1.12, face:'beard', armor:true},
-    'enemy-4':{name:'文荃', main:'#292932', dark:'#382f48', trim:'#d8b26b', hat:'veteran', tool:'sword', figure:1.2, face:'beard', armor:true, cape:'#23242b'},
+    inn: {name:'藥師田艾',main:'#75917a',dark:'#3d5745',trim:'#b4c39a',hat:'wrap',tool:'potion',figure:.94,face:'youth',detail:'灰綠衣襟、頭巾與棕陶藥罐。'},
+    scout:    {name:'楚軍斥候', main:'#98604f', dark:'#593e3b', trim:'#c68e6a', hat:'band', tool:'dagger', figure:.87, face:'plain'},
+    shieldman:{name:'楚軍刀盾兵', main:'#954c43', dark:'#542f34', trim:'#b4a080', hat:'helmet', tool:'shield', figure:1.14, face:'plain', armor:true},
+    archer:   {name:'楚軍弓手', main:'#ad7753', dark:'#67493a', trim:'#d1b487', hat:'hood', tool:'bow', figure:.91, face:'plain'},
+    sailor:   {name:'楚營水軍', main:'#696f93', dark:'#3d4968', trim:'#c0ab86', hat:'wrap', tool:'oar', figure:1, face:'moustache'},
+    veteran:  {name:'楚軍驍將', main:'#8d4655', dark:'#492c39', trim:'#dab77b', hat:'veteran', tool:'halberd', figure:1.17, face:'beard', armor:true},
+    'enemy-0':{name:'漢中守將', main:'#9c513c', dark:'#56332d', trim:'#d5a46b', hat:'plume', tool:'bow', figure:1.1, face:'moustache', armor:true},
+    'enemy-1':{name:'楚軍糧道都尉', main:'#83668f', dark:'#49395e', trim:'#dbbf9b', hat:'court', tool:'ledger', figure:1, face:'beard'},
+    'enemy-2':{name:'楚軍渡口校尉', main:'#a4784d', dark:'#5b4338', trim:'#e0bc76', hat:'hood', tool:'halberd', figure:1.16, face:'moustache', armor:true},
+    'enemy-3':{name:'楚軍滎陽守將', main:'#4f748e', dark:'#2d4058', trim:'#c2c6be', hat:'plume', tool:'halberd', plume:'#bb3634', figure:1.12, face:'beard', armor:true},
+    'enemy-4':{name:'項羽', main:'#292932', dark:'#382f48', trim:'#d8b26b', hat:'veteran', tool:'sword', figure:1.2, face:'beard', armor:true, cape:'#23242b'},
   };
   const colorCache=new Map();
   function rgb(hex){
@@ -34,7 +34,7 @@ window.characterDesign = (() => {
   Object.assign(designs,{
     'district-0':{name:'巡路斥候',main:'#507452',dark:'#2b4938',trim:'#d7c18a',hat:'band',tool:'spear',figure:.87,face:'plain',costume:'scarf',cape:'#3a5540',detail:'綠色短披肩、皮革護腕，攜長槍巡查。'},
     'district-1':{name:'江岸船夫',main:'#5d8592',dark:'#293e51',trim:'#d8c4a1',hat:'straw',tool:'oar',figure:1.17,face:'moustache',costume:'vest',skin:'#c89472',detail:'寬簷斗笠、靛藍背心與捲袖，手持船槳。'},
-    'district-2':{name:'楚軍文書',main:'#9c7855',dark:'#4f3c37',trim:'#ead7ad',hat:'court',tool:'ledger',figure:.93,face:'plain',costume:'sash',detail:'褐金文袍、束腰與低冠，隨身攜帶帳冊。'},
+    'district-2':{name:'漢軍文書',main:'#9c7855',dark:'#4f3c37',trim:'#ead7ad',hat:'court',tool:'ledger',figure:.93,face:'plain',costume:'sash',detail:'褐金文袍、束腰與低冠，隨身攜帶帳冊。'},
     'district-3':{name:'林間嚮導',main:'#66764b',dark:'#344537',trim:'#babf79',hat:'hood',tool:'lantern',figure:.92,face:'plain',costume:'scarf',cape:'#405542',detail:'苔綠兜帽與灰綠圍巾，手持引路燈籠。'},
     'district-4':{name:'補給隊員',main:'#bb8c48',dark:'#6b4b2d',trim:'#ead3a0',hat:'wrap',tool:'sack',figure:1.18,face:'plain',costume:'apron',detail:'土黃頭巾、厚布圍裙與糧袋。'},
     'district-5':{name:'遠哨守軍',main:'#3d6378',dark:'#233647',trim:'#b6c1bb',hat:'helmet',tool:'shield',figure:1.12,face:'moustache',armor:true,cape:'#364f61',detail:'青鋼甲、白色肩飾，持盾守望遠哨。'},
@@ -47,9 +47,9 @@ window.characterDesign = (() => {
     'encounter-0':{name:'驛路行商',main:'#b8753f',dark:'#603f30',trim:'#f1d48d',hat:'round',tool:'ledger',figure:1.24,face:'moustache',costume:'sash',detail:'赭色商袍、金色腰帶與算帳薄冊。'},
     'encounter-1':{name:'歇腳旅人',main:'#5d8295',dark:'#384c68',trim:'#c6d9cd',hat:'topknot',tool:'rucksack',figure:.95,face:'youth',costume:'scarf',detail:'藍灰旅行衣、長圍巾與沉甸甸的行囊。'},
     'encounter-2':{name:'遠行說書人',main:'#9a667a',dark:'#4b3c53',trim:'#e6c9b0',hat:'elder',tool:'fan',figure:1.02,face:'elder',costume:'sash',detail:'梅色長袍、白鬚與摺扇，胸前繡著行雲。'},
-    spearman:{name:'越軍長槍兵',main:'#686d72',dark:'#333e4d',trim:'#d0ba8e',hat:'helmet',tool:'spear',figure:1.02,face:'plain',armor:true,costume:'scarf'},
-    raider:{name:'越營游擊兵',main:'#764c77',dark:'#3d2c48',trim:'#c48f86',hat:'band',tool:'sword',figure:.9,face:'plain',costume:'scarf',cape:'#4d324e'},
-    fireguard:{name:'越軍火衛',main:'#b35737',dark:'#583139',trim:'#e7b86f',hat:'veteran',tool:'halberd',figure:1.2,face:'beard',armor:true,cape:'#89352c'}
+    spearman:{name:'楚軍長槍兵',main:'#686d72',dark:'#333e4d',trim:'#d0ba8e',hat:'helmet',tool:'spear',figure:1.02,face:'plain',armor:true,costume:'scarf'},
+    raider:{name:'楚營游擊兵',main:'#764c77',dark:'#3d2c48',trim:'#c48f86',hat:'band',tool:'sword',figure:.9,face:'plain',costume:'scarf',cape:'#4d324e'},
+    fireguard:{name:'楚軍火衛',main:'#b35737',dark:'#583139',trim:'#e7b86f',hat:'veteran',tool:'halberd',figure:1.2,face:'beard',armor:true,cape:'#89352c'}
   });
   // 第 1～4 關的路人：沿用職業造型，但換上不同的膚色、髮色、衣色、帽子與面貌，看起來是另一個人。
   (() => {
