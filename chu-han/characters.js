@@ -12,6 +12,7 @@ function animateModel(canvas,id='combat-player',{facing=1,angle=()=>-.45,visible
   if(!context)return;
   const fallback=canvas.nextElementSibling;
   const mesh=window.characterDesign.mesh(id);
+  const realistic=window.characterDesign.profile(id).realistic;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let previous=-Infinity;
   function frame(now){
@@ -24,8 +25,16 @@ function animateModel(canvas,id='combat-player',{facing=1,angle=()=>-.45,visible
     const yaw=angle()+attack*1.65;
     const cosine=Math.cos(yaw),sine=Math.sin(yaw);
     const breath=reducedMotion?0:Math.sin(now/430)*.8;
-    const polygons=mesh.map(({points,color,pivot})=>{
+    const blink=reducedMotion?1:Math.min(1,.08+Math.abs(now%4700-100)*.018);
+    const nod=reducedMotion?0:Math.sin(now/1700)*.026;
+    const polygons=mesh.map(({points,color,pivot,head,eye})=>{
       const projected=points.map(([x,y,z])=>{
+        if(realistic&&head){
+          if(eye)y=71.65+(y-71.65)*blink;
+          const offset=y-61;
+          y=61+offset*Math.cos(nod)-z*Math.sin(nod);
+          z=offset*Math.sin(nod)+z*Math.cos(nod);
+        }
         if(pivot){
           const swing=attack*1.38-.16;
           const dx=x-pivot[0],dy=y-pivot[1];
@@ -76,7 +85,7 @@ window.mountPatrolFighter=(container,id,label,facing,visible)=>{
 window.mountCharacterPreview=(container,id,label,visible)=>{
   container.innerHTML='<canvas class="npc-model battle-model" width="480" height="480" role="img" hidden></canvas>'+portrait(id,label);
   const canvas=container.firstElementChild;
-  canvas.setAttribute('aria-label',label+'的 Q 版 3D 模型');
+  canvas.setAttribute('aria-label',label+(window.characterDesign.profile(id).realistic?'的寫實比例 3D 模型':'的 Q 版 3D 模型'));
   return animateModel(canvas,id,{angle:()=>0,visible});
 };
 window.currentBattleLeader=()=>battleLeader;

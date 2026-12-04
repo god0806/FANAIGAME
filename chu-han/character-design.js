@@ -2,8 +2,8 @@
 window.characterDesign = (() => {
   const designs = {
     player:   {name:'年輕軍師', main:'#32756c', dark:'#224b4b', trim:'#cdb779', hat:'topknot', tool:'bamboo', figure:1, face:'youth'},
-    'ally-0': {name:'張良', main:'#718ba9', dark:'#263a53', trim:'#dce5ec', hat:'plume', tool:'spear', figure:1.08, face:'youth', armor:true, cape:'#e4e5df', jewel:'#5c8cb6', detail:'白纓銀盔、層疊銀甲與青色護頸，披白袍持長槍。'},
-    'ally-1': {name:'蕭何', main:'#eeebde', dark:'#254454', trim:'#388b91', hat:'scholar', tool:'fan', figure:.98, face:'beard', jewel:'#5fbebd', detail:'青碧金飾高冠、白袍藍襟、長鬚與白羽扇。'},
+    'ally-0': {name:'蕭何', realistic:true, main:'#777d65', dark:'#394639', trim:'#ac9770', hat:'court', tool:'scroll', figure:1.02, face:'moustache', skin:'#c29472', hair:'#302923', detail:'灰青長袍、素面文冠與竹簡，採接近成人的身形比例。'},
+    'ally-1': {name:'張良', main:'#eeebde', dark:'#254454', trim:'#388b91', hat:'scholar', tool:'fan', figure:.98, face:'beard', jewel:'#5fbebd', detail:'青碧金飾高冠、白袍藍襟、長鬚與白羽扇。'},
     'ally-2': {name:'韓信', main:'#4e637e', dark:'#263749', trim:'#d4ad70', hat:'court', tool:'scroll', figure:1.06, face:'moustache', jewel:'#83a59a', detail:'靛藍長袍繡邊、展翅文冠與外交卷冊。'},
     'ally-3': {name:'陳平', main:'#56565b', dark:'#30292b', trim:'#b28a53', hat:'veteran', tool:'whip', figure:1.19, face:'elder', armor:true, cape:'#8c3c2f', jewel:'#8c3e38', detail:'灰白鬚髮、深鋼重甲與銅飾，手持節節相連的鐵鞭。'},
     teacher: {name:'子簡',main:'#dad4b8',dark:'#435343',trim:'#b49661',hat:'scholar',tool:'bamboo',figure:1.04,face:'elder',detail:'米色長袍、灰鬚和成卷竹簡。'},
@@ -124,7 +124,7 @@ window.characterDesign = (() => {
         const left=-14+i*5.6;
         add([[left,50,-7],[left+5.6,50,-7],hem[i+1],hem[i]],p.cape,[.93,.79,1.04,.85,.96][i]);
       }
-      if(id==='ally-0'){
+      if(id==='ally-0'&&!p.realistic){
         add([[-15,49,5],[-3,47,8],[12,49,6],[15,47,5],[2,43,9],[-13,46,7]],p.cape,1.05);
         crest(3,46,9.5,3,'#cfab65');
       }
@@ -196,7 +196,7 @@ window.characterDesign = (() => {
       for(const y of [28,30])box(-12,y,8,24,1.2,.8,trim);
       add([[8,28,9],[12,28,9],[13,12,8],[8,15,9]],trim);
     }
-    if(id==='ally-0'){
+    if(id==='ally-0'&&!p.realistic){
       for(const side of [-1,1]){
         add([[side*11,42,9],[side*19,46,8],[side*22,41,6],[side*15,38,9]],trim,1.12);
         add([[side*15,39,9],[side*21,41,7],[side*20,36,7],[side*14,35,9]],main);
@@ -217,6 +217,7 @@ window.characterDesign = (() => {
       }
       crest(0,28,10,4.5,trim);
     }
+    const eyes=new Set();
     const headStart=faces.length;
     loft(0,0,[[48,4.1,3.7],[56,4.5,4]],skin);
     const jaw=modernMentor?6.3:quartermaster?5.1:innkeeper?5.5:grocer?5.8:id==='villager'?5.9:p.face==='elder'?5.6:p.face==='youth'?4.4:5.1;
@@ -225,10 +226,12 @@ window.characterDesign = (() => {
     for(const side of [-1,1]){
       const x=side*3.3;
       add([[x-2.1,64.8,7.6],[x+2.1,65.6-side*.35,7.6],[x+1.9,64.6-side*.45,7.8],[x-1.9,64.1,7.8]],hair);
+      const eyeStart=faces.length;
       add([[x-1.9,63,7.95],[x,63.8,8.05],[x+1.85,63,7.95],[x,62.45,8]],'#eee1ca');
       box(x-.79,62.05,8.02,1.48,1.85,.23,'#332b27');
       box(x-.31,63.23,8.29,.49,.49,.11,'#fff4db');
-      if(!modernMentor)add([[side*4.4,60.8,8],[side*6.9,60.5,7.5],[side*6.5,59.3,7.4],[side*4.2,59.5,7.8]],'#ed9c91');
+      for(let i=eyeStart;i<faces.length;i++)eyes.add(i);
+      if(!modernMentor&&!p.realistic)add([[side*4.4,60.8,8],[side*6.9,60.5,7.5],[side*6.5,59.3,7.4],[side*4.2,59.5,7.8]],'#ed9c91');
       loft(side*7.6,0,[[59,1.8,2.8],[65,1.8,2.8]],skin);
       add([[side*5.4,61,7.15],[side*7.2,61.9,6.6],[side*5.8,59.4,7.1]],skin,.86);
       if(p.face==='elder')add([[x-1.75,61.6,7.7],[x+1.8,62,7.75],[x+.9,61.25,7.83]],skin,.74);
@@ -396,7 +399,7 @@ window.characterDesign = (() => {
       add([[hand,bottom,z+.1],[hand+width/2,bottom,z+.1],[hand,top,z+.1]],color,.78);
     };
     switch(p.tool){
-      case 'spear': upright(2,89,wood);blade(85,103,9,steel);box(hand-4,82,z-1,8,3,3,trim);if(id==='ally-0')add([[hand,84,z+2],[hand-6,80,z+3],[hand-11,71,z+3],[hand-4,74,z+3]],'#923e39');break;
+      case 'spear': upright(2,89,wood);blade(85,103,9,steel);box(hand-4,82,z-1,8,3,3,trim);if(id==='ally-0'&&!p.realistic)add([[hand,84,z+2],[hand-6,80,z+3],[hand-11,71,z+3],[hand-4,74,z+3]],'#923e39');break;
       case 'halberd': upright(1,82,wood);blade(79,96,7,steel);add([[hand,80,z],[hand+13,76,z],[hand+10,91,z],[hand,88,z]],steel);break;
       case 'whip': upright(13,36,wood);for(let i=0;i<5;i++)loft(hand,z,[[34+i*6,3.8-i*.36,2.8],[39+i*6,3.5-i*.35,2.6]],steel);break;
       case 'staff': upright(0,77,wood);loft(hand,z,[[74,3.4,2.8],[80,4,3.7],[84,1.5,1.6]],trim);break;
@@ -499,6 +502,7 @@ window.characterDesign = (() => {
       const isHead=index>=headStart&&index<headEnd;
       const isProp=index>=headEnd;
       const shape=([x,y,z])=>{
+        if(p.realistic)return isHead?[x*.86,61+(y-50)*.83,z*.86]:[x*.91,y*1.23,z*.94];
         if(isHead){
           const width=1+Math.min(1,Math.max(0,(y-50)/7))*.72;
           return [x*width,36+(y-50)*1.38,z*width];
@@ -506,7 +510,7 @@ window.characterDesign = (() => {
         return [x*.94,y*(isProp?.8:.72),z*.94];
       };
       const scaled=point=>{const result=shape(point);return result.map(value=>value*(p.height||1));};
-      return {points:points.map(scaled),color,...(pivot?{pivot:scaled(pivot)}:{})};
+      return {points:points.map(scaled),color,...(pivot?{pivot:scaled(pivot)}:{}),...(p.realistic?{head:isHead,eye:eyes.has(index)}:{})};
     });
   }
 

@@ -199,7 +199,7 @@ function approach(npc){
 
 function anchor(node, actor) {
   const lift=actor.y<world.shore?6:0;
-  const top=scene.project(actor.x, (actor.id==='ally-0'?106:actor.id==='scout'?80:95)+lift, actor.y);
+  const top=scene.project(actor.x, (actor.animal?(actor.animal==='goat'?33:19):actor.id==='ally-0'?106:actor.id==='scout'?80:95)+lift, actor.y);
   const foot=scene.project(actor.x,lift,actor.y);
   node.hidden=top.depth<18||top.depth>600||top.x<-20||top.x>map.clientWidth+20||foot.y<20||top.y>map.clientHeight;
   node.style.left=top.x+'px';

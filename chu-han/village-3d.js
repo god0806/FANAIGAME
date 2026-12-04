@@ -233,12 +233,31 @@ window.createVillageScene = function (canvas) {
   }
 
   const characterMeshes=new Map();
+  const animalMeshes=new Map();
+  const animals=window.hanNaturalAnimals;
   function actorMesh(output,actor,time){
     const {x,y:z}=actor;
     if(actor.device){
       prism(output,x-12,0,z-10,24,31,20,"#5c5047");
       prism(output,x-17,30,z-13,34,8,26,"#bc8953");
       prism(output,x-5,37,z-5,10,11,10,"#ead384");
+      return;
+    }
+    if(actor.natural){
+      const tick=Math.floor(time/96), pose=animals.pose(actor,tick*96);
+      const px=x+pose.dx,pz=z+pose.dz;
+      ellipse(output,px,.45,pz,actor.animal==='goat'?16:8,actor.animal==='goat'?7:4,'#525945');
+      ellipse(output,px,.53,pz,actor.animal==='goat'?11:5,actor.animal==='goat'?5:3,'#454b3d');
+      let cached=animalMeshes.get(actor.id);
+      if(cached?.tick!==tick){
+        const faces=[];
+        animals.draw(actor,pose,(points,color,shade)=>faces.push({points,color:tint(color,shade)}));
+        cached={tick,faces};animalMeshes.set(actor.id,cached);
+      }
+      const c=Math.cos(pose.angle),s=Math.sin(pose.angle);
+      for(const {points,color} of cached.faces){
+        polygon(output,points.map(([a,b,d])=>[px+a*c+d*s,b,pz-a*s+d*c]),color);
+      }
       return;
     }
     if(actor.animal){
@@ -395,7 +414,7 @@ window.createVillageScene = function (canvas) {
       }
       camera.x=position.x;camera.z=position.y;
       camera.right=Math.cos(yaw);camera.turn=Math.sin(yaw);
-      const frame=[camera.x,camera.z,yaw,...actors.map(a=>`${a.x},${a.y},${a.id},${a.kind},${a.heading},${a.walking?Math.floor(time/48):0}`)].join('|');
+      const frame=[camera.x,camera.z,yaw,...actors.map(a=>`${a.x},${a.y},${a.id},${a.kind},${a.heading},${a.natural?Math.floor(time/96):a.walking?Math.floor(time/48):0}`)].join('|');
       if(frame===previous)return;
       previous=frame;
       const dynamic=[];

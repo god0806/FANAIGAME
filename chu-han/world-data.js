@@ -159,6 +159,13 @@ window.chuYueWorld = (() => {
     const [title,mechanism,greeting]=sideStories[[1,0,2,4,3][stage]];
     const sideQuest={title,mechanism,greeting,...mechanismDrill(stage),reward:30};
     const animals=[];
+    const campPreview=stage===0?[
+      {id:'xiao-he',kind:'ally-0',name:'蕭何',role:'漢軍糧官',x:x-67,y:z-100,heading:.58,
+        lines:['軍師，出山前得先清點糧袋。每一筆添糧和退糧，都該照原數寫進糧簿。','到帳案核對時，記得把括號外的數乘進每一項。同類項整理完，我們就知道糧車可帶走多少。']},
+      {id:'camp-goat',animal:'goat',natural:true,x:x+48,y:z-82},
+      {id:'camp-chicken',animal:'chicken',natural:true,x:x+82,y:z-50}
+    ]:[];
+    if(campPreview.length){people.push(campPreview[0]);animals.push(...campPreview.slice(1));}
     const plan=stagePlans[stage],settlements=plan.settlements;
     const residents=[
       ['巡路斥候','scout','我沿這條路巡查。遇見楚軍，先拉開距離，或利用地形避開追擊。'],
@@ -215,7 +222,7 @@ window.chuYueWorld = (() => {
     const cliffs=(stage===0||stage===3)?missionPaths[0].slice(1,-1).flatMap(([px,pz],i)=>[-1,1].map(side=>({x:px+side*(94+i%2*10),z:pz,w:47,d:42,h:90+i*13}))):[];
     const roadWidth=64,hub=[x,z+60];
     // Short side streets connect services to the district loop. All are visible terrain.
-    for(const n of [...people.slice(0,4),...merchants])roads.push([hub,[n.x,n.y]]);
+    for(const n of [...people.slice(0,4),...merchants,...campPreview])roads.push([hub,[n.x,n.y]]);
     for(const path of missionPaths){
       const first=path[0];
       if(first[1]>=area.shore)roads.push([hub,first]);
