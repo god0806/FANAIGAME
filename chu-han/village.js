@@ -349,7 +349,7 @@ function finish(){dialog.close();held.clear();map.focus({preventScroll:true});sa
 function line(){choosing=false;el('npc-line').textContent=dialogLines[lineIndex];el('npc-choices').innerHTML='';const next=document.createElement('button');next.className='primary';next.textContent=lineIndex<dialogLines.length-1?'繼續 →':'繼續交談 →';next.onclick=()=>{if(lineIndex<dialogLines.length-1){lineIndex++;line()}else choices()};el('npc-choices').append(next);next.focus()}
 function addChoice(label,fn,primary=false){const b=document.createElement('button');b.textContent=label;b.className=primary?'primary':'dialog-choice';b.onclick=fn;el('npc-choices').append(b)}
 function practice(){
-  const task=window.chuYueCampaign.scoutTask(state.stage,0).find(task=>task.type!=='multi');
+  const task=window.chuYueCampaign.scoutTask(state.stage,0,window.chuYueCampaign.makeSeed()).find(task=>task.type!=='multi');
   el('npc-line').textContent=task.prompt;
   const area=el('npc-choices');area.replaceChildren();
   window.mountAlgebraTask(area,task,fields=>{
@@ -459,7 +459,7 @@ function talk(n,normal=false){if(!active||dialog.open)return;
     el('npc-line').textContent=n.action+'，完成後即可進行下一項任務。';
     el('npc-choices').replaceChildren();
     addChoice(n.action,()=>{
-      const tasks=window.chuYueCampaign.scoutTask(state.stage,operation+1);
+      const tasks=window.chuYueCampaign.scoutTask(state.stage,operation+1,window.chuYueCampaign.makeSeed());
       const preferred=state.stage===4&&operation===1?'verify':state.stage===3?'model':null;
       const task=tasks.find(task=>task.kind===preferred)||tasks.find(task=>task.type!=='multi');
       const area=el('npc-choices');area.replaceChildren();

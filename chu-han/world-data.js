@@ -1,5 +1,42 @@
 window.chuYueWorld = (() => {
   const width=3000, depth=2500;
+  const mechanismSeeds=Array.from({length:5},()=>window.chuYueCampaign.makeSeed());
+  function mechanismDrill(stage) {
+    const draw=window.chuYueCampaign.draws(mechanismSeeds[stage]);
+    const a=draw(3,8), b=draw(2,12), x=draw(4,18);
+    let prompt, options, answer, result;
+    if(stage===0){
+      answer='x−'+a*b;
+      prompt='化簡 '+a+'(x−'+b+')−'+(a-1)+'x。';
+      options=[answer,'x−'+b,'x＋'+a*b];
+      result='展開成 '+a+'x−'+a*b+'−'+(a-1)+'x，合併得到 '+answer+'。';
+    }else if(stage===1){
+      const total=x+b;
+      answer='x＋'+b+'＝'+total;
+      prompt='原有 x 面旗，補 '+b+' 面後共有 '+total+' 面。請選出符合情境的方程式。';
+      options=[answer,b+'x＝'+total,'x−'+b+'＝'+total];
+      result='原有量加新增量等於總量。代入 '+x+'＋'+b+'＝'+total+'。';
+    }else{
+      const total=a*x+b;
+      answer=x;options=[x,x+1,x+2];
+      if(stage===2){
+        prompt='若 '+a+'x＋'+b+'＝'+total+'，x 是多少？';
+        result='兩邊同減 '+b+' 再同除以 '+a+'，得 x＝'+x+'。代入 '+a+'×'+x+'＋'+b+'＝'+total+'。';
+      }else if(stage===3){
+        prompt=a+' 隊各分 x 袋糧，另留 '+b+' 袋，共 '+total+' 袋。每隊幾袋？';
+        result='列式 '+a+'x＋'+b+'＝'+total+'，得每隊 '+x+' 袋。代入後總量為 '+total+' 袋。';
+      }else{
+        const extra=(a-1)*x+a*b;
+        prompt='若 '+a+'(x＋'+b+')＝x＋'+extra+'，x 是多少？';
+        result='去括號後兩邊同減 x 與 '+a*b+'，求得 x＝'+x+'。代入兩式均為 '+(x+extra)+'。';
+      }
+    }
+    for(let i=options.length-1;i>0;i--){
+      const j=draw(0,i);
+      [options[i],options[j]]=[options[j],options[i]];
+    }
+    return {prompt,options,answer,result};
+  }
   const areas=[
     {name:'漢中糧營',terrain:'漢中村落、竹柵軍營、河邊哨站',shore:520,camp:[1120,815],port:1030,trees:[[170,760,620,680,46],[1690,720,520,780,35]],roofs:'#826147',grass:'#395745',water:'#37646b',sky:'#91a78d',boats:1},
     {name:'陳倉糧驛',terrain:'樟樹林道、糧倉和車馬驛站',shore:360,camp:[1380,790],port:1530,trees:[[130,660,560,750,28],[1880,650,365,710,29]],roofs:'#786047',grass:'#556143',water:'#405b60',sky:'#9ca686',boats:0},
@@ -113,14 +150,14 @@ window.chuYueWorld = (() => {
       ['垓下尋親棚','兩岸公渡','漢營書案','撤離大帳','垓下糧倉','楚使議帳']
     ][stage];
     const sideStories=[
-      ['竹柵遺冊','村口兵簿','信使拾到一份記錄，請你核對缺頁的等式。','原有 x 面旗，補 6 面後為 21 面。列出等式。',['x＋6＝21','6x＝21','x−6＝21'],'x＋6＝21','原有量加新增量等於總量。倒推有 15 面旗，15＋6＝21。'],
-      ['樟倉的散袋','糧簿核算臺','糧站想把有括號的帳寫成一行。','化簡 4(x−2)−3x。',['x−8','x−2','7x−8'],'x−8','4 乘 x 也乘 −2，再合併 4x−3x。代 x＝10，兩式都是 2。'],
-      ['濕透的渡冊','江岸記數牌','渡冊有半頁濕了，先算回每船的裝載量。','若 3x＋2＝20，x 是多少？',[5,6,8],6,'兩邊同減 2 得 3x＝18，再同除 3 得 x＝6。驗算 3×6＋2＝20。'],
-      ['滎陽路牌','城門量路尺','兩條路在同一張圖上，請算出共同的段長。','若 2(x＋3)＝x＋16，x 是多少？',[8,10,16],10,'展開得 2x＋6＝x＋16，同減 x、同減 6 得 10。兩邊代入都得 26。'],
-      ['公渡的臨時糧簿','垓下救援桌','先清點總量，讓居民按領糧名冊渡江。','四隊各分 x 袋，另留 5 袋，共 33 袋。每隊幾袋？',[6,7,8],7,'設 x 為每隊袋數，4x＋5＝33，所以 x＝7 袋。驗算 4×7＋5＝33。']
+      ['竹柵遺冊','村口兵簿','信使拾到一份記錄，請你核對缺頁的等式。'],
+      ['樟倉的散袋','糧簿核算臺','糧站想把有括號的帳寫成一行。'],
+      ['濕透的渡冊','江岸記數牌','渡冊有半頁濕了，先算回每船的裝載量。'],
+      ['滎陽路牌','城門量路尺','兩條路在同一張圖上，請算出共同的段長。'],
+      ['公渡的臨時糧簿','垓下救援桌','先清點總量，讓居民按領糧名冊渡江。'],
     ];
-    const [title,mechanism,greeting,prompt,options,answer,result]=sideStories[[1,0,2,4,3][stage]];
-    const sideQuest={title,mechanism,greeting,prompt,options,answer,result,reward:30};
+    const [title,mechanism,greeting]=sideStories[[1,0,2,4,3][stage]];
+    const sideQuest={title,mechanism,greeting,...mechanismDrill(stage),reward:30};
     const animals=[];
     const plan=stagePlans[stage],settlements=plan.settlements;
     const residents=[

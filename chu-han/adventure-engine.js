@@ -17,6 +17,7 @@ window.createAdventureEngine = function ({data, read, write}) {
       if (!old || old.accepted !== true) continue;
       const index = Number.isInteger(old.index) ? Math.max(0, Math.min(item.steps.length,old.index)) : 0;
       state.quests[key(stage,item.id)] = {accepted:true, index,
+        ...(Number.isInteger(old.seed)&&old.seed>=0&&old.seed<=0xffffffff?{seed:old.seed}:{}),
         complete:index === item.steps.length, choices:Array.isArray(old.choices) ? old.choices.filter(choice =>
           choice && Number.isInteger(choice.step) && choice.step >= 0 && choice.step < index &&
           Number.isInteger(choice.option) && item.steps[choice.step]?.type === 'choice' &&
@@ -37,19 +38,20 @@ window.createAdventureEngine = function ({data, read, write}) {
     catch (error) { state = previous; throw error; }
   };
   const progress = (stage,id) => copy(state.quests[key(stage,id)] || empty());
+  const stepsFor=(item,entry)=>item.createSteps&&entry.seed!==undefined?item.createSteps(entry.seed):item.steps;
   function accept(stage,id) {
     const item = quest(stage,id);
     if (!item) return {ok:false,text:'這項委託不存在。'};
     if (progress(stage,id).accepted) return {ok:false,text:'這項委託已在手札中。'};
     const next = copy(state);
-    next.quests[key(stage,id)] = {...empty(),accepted:true};
+    next.quests[key(stage,id)] = {...empty(),accepted:true,...(item.createSteps?{seed:window.chuYueCampaign.makeSeed()}:{})};
     commit(next);
     return {ok:true,text:'已接受「'+item.title+'」。'};
   }
   function advance(stage,id,target,answerIndex) {
     const item = quest(stage,id), current = progress(stage,id);
     if (!item || !current.accepted || current.complete) return {ok:false,text:'請先接受尚未完成的委託。'};
-    const step = item.steps[current.index];
+    const steps=stepsFor(item,current), step=steps[current.index];
     if (target !== step.target) return {ok:false,text:'請先前往目前的任務地點。'};
     let text = step.text || '已完成這一步。';
     if (step.type==='algebra') {
@@ -68,7 +70,7 @@ window.createAdventureEngine = function ({data, read, write}) {
       }
     } else if (step.type !== 'talk') return {ok:false,text:'這一步暫時無法進行。'};
     current.index++;
-    current.complete = current.index === item.steps.length;
+    current.complete = current.index === steps.length;
     const next = copy(state);
     next.quests[key(stage,id)] = current;
     const reward = current.complete ? prize(item.reward) : undefined;
@@ -108,5 +110,8 @@ window.createAdventureEngine = function ({data, read, write}) {
       complete:entries.filter(item => item.complete).length,eventCount:(state.events[stage] || []).length,eventLimit:3};
   }
   return {accept,progress,advance,summary,event,resolveEvent,history,
-    list:stage => stageQuests(stage).map(item => ({...copy(item),progress:progress(stage,item.id)}))};
+    list:stage => stageQuests(stage).map(item=>{
+      const entry=progress(stage,item.id);
+      return {...copy(item),steps:copy(stepsFor(item,entry)),progress:entry};
+    })};
 };

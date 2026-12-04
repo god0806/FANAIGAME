@@ -13,7 +13,7 @@
   const stageTitles=['漢中','陳倉','鞏洛','滎陽','垓下'];
   const random=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   function question(stage) {
-    return window.chuYueCampaign.patrol(stage,Math.floor(Math.random()*150));
+    return window.chuYueCampaign.patrol(stage);
   }
 
   window.createPatrols = ({map, routes, canStand, clearSegment, anchor, freeze, retreat, resume, roadAllowed=()=>true, safeZone=()=>false}) => {

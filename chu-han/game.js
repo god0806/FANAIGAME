@@ -49,7 +49,7 @@ function update(){
   $('progress').textContent='楚漢征途 · 已完成 '+records.filter(Boolean).length+' / 5 關';
   $('selection').textContent=q().type==='multi'?(selected.length?'已選答案':'請選一項'):'可用半形或全形數字';
 }
-function start(s){clearInterval(timer);assisted.clear();stage=s;index=0;hp=100;mp=0;streak=0;cooldown=0;shield=false;borrowed=false;failed=false;stats={correct:0,attempts:0,hints:0};render();map()}
+function start(s){clearInterval(timer);assisted.clear();stage=s;chapters[s].questions=window.chuYueCampaign.battle(s);index=0;hp=100;mp=0;streak=0;cooldown=0;shield=false;borrowed=false;failed=false;stats={correct:0,attempts:0,hints:0};render();map()}
 function render(){
   clearInterval(timer); selected=[]; solved=false; usedHint=false; attempted=false; seconds=45;
   const c=chapters[stage], t=q();
@@ -221,8 +221,8 @@ $('crossbow').onclick=()=>{
 $('shield').onclick=()=>{if($('shield').disabled)return;mp-=40;shield=true;seconds+=15;feedback('堅盾護陣已布下：抵擋下一次反擊；挑戰模式延長 15 秒。');tick();update()};
 $('arrows').onclick=()=>{
   if(borrowed||solved||failed)return;
-  const task=window.chuYueCampaign.patrol(stage,stage+3);
-  modal('<h2>軍報校驗</h2><p>'+task.prompt+'</p><form id="reserve-form"><label>未知數的值 <input id="reserve-answer" maxlength="100" required></label> <button class="primary">核對</button><p id="reserve-result" role="status"></p></form>');
+  const task=window.chuYueCampaign.patrol(stage);
+  modal('<h2>軍報校驗</h2><p>'+task.prompt+'</p><form id="reserve-form"><label>軍報答案 <input id="reserve-answer" maxlength="100" required></label> <button class="primary">核對</button><p id="reserve-result" role="status"></p></form>');
   $('reserve-form').onsubmit=e=>{
     e.preventDefault();
     if(borrowed)return;
@@ -232,7 +232,7 @@ $('arrows').onclick=()=>{
     feedback('軍報已核對，獲得 15 點謀略。 '+task.explain);update();
   };
 };
-$('guide').onclick=()=>modal('<h2>楚漢戰地手冊</h2><ol><li>到村莊探索。WASD 移動、拖曳或啟用滑鼠轉向，按 E 與附近人物對話。M 開啟全景圖，可點道路或人物自動前往。</li><li>列式破陣、化簡破甲、求解制勝。每陣有一個或多個步驟，答對後推進，答錯有提示並扣兵力。</li><li>求解可填整數、負數、分數或 x＝數值。文字題需填單位，驗算題要分別計算兩邊。</li><li>通關與指定支線都完成後，可以招募並選擇夥伴出戰。支線進度與存檔保存在此瀏覽器。</li></ol><label>模式 <select id="mobile-mode"><option value="learn">研習 · 不限時</option><option value="challenge">挑戰 · 每題 45 秒</option></select></label><p>切換模式會重新開始當前主線戰鬥。</p>');
+$('guide').onclick=()=>modal('<h2>楚漢戰地手冊</h2><ol><li>到村莊探索。WASD 移動、拖曳或啟用滑鼠轉向，按 E 與附近人物對話。M 開啟全景圖，可點道路或人物自動前往。</li><li>列式破陣、化簡破甲、求解制勝。每次開戰重新抽取整數；同一陣各步驟沿用同一組數字。答對後推進，答錯有提示並扣兵力。</li><li>求解可填整數、負數、分數或 x＝數值。文字題需填單位，驗算題要分別計算兩邊。</li><li>通關與指定支線都完成後，可以招募並選擇夥伴出戰。支線進度與存檔保存在此瀏覽器。</li></ol><label>模式 <select id="mobile-mode"><option value="learn">研習 · 不限時</option><option value="challenge">挑戰 · 每題 45 秒</option></select></label><p>切換模式會重新開始當前主線戰鬥。</p>');
 $('journal').onclick=()=>modal('<h2>軍師手札</h2><p>設未知數及單位，再列等式。用分配律去括號並合併同類項。等式兩邊同時運算，最後代回原式驗算。</p>'+chapters.map((c,i)=>'<p><b>第 '+(i+1)+' 關 · '+c.name+'</b><br>'+(records[i]?'已完成 · 獨立首答 '+records[i].accuracy+'% · 提示 '+records[i].hints+' 次':i<=unlocked?'待挑戰':'尚未解鎖')+'</p>').join(''));
 $('modal').addEventListener('change',e=>{if(e.target.id==='mobile-mode'){$('mode').value=e.target.value;save();$('modal').close();start(stage)}});$('modal').querySelector('.close').onclick=()=>$('modal').close();$('sound').onclick=()=>{sound=!sound;$('sound').textContent='音效：'+(sound?'開':'關');$('sound').setAttribute('aria-pressed',String(sound));beep(true)};$('mode').onchange=()=>{save();start(stage)};$('name').onchange=save;
 window.villageGame={

@@ -216,12 +216,15 @@ window.chuYueAdventures = (() => {
   ];
   const chapters=stories.map((stories,stage)=>stories.map((story,k)=>{
     const [id,title,giver,witness,description,field,report,a,b,outcomeA,outcomeB]=story;
-    const tasks=window.chuYueCampaign.scoutTask(stage,k);
-    return {id,title,description,steps:[
+    function createSteps(seed){
+      const tasks=window.chuYueCampaign.scoutTask(stage,k,seed);
+      return [
       {target:giver,type:'talk',title:'接取委託',text:description},
       ...tasks.map((task,i)=>({target:witness,type:'algebra',title:field+' · '+(i+1)+'/'+tasks.length,text:'用軍報上的數量完成這一步。',prompt:task.prompt,task})),
       {target:giver,type:'choice',title:'回報並作出選擇',text:report,options:[a,b],outcomes:[outcomeA,outcomeB]}
-    ],reward:{coins:22+k*4,mp:10,heal:k===2?15:0}};
+      ];
+    }
+    return {id,title,description,steps:createSteps(),createSteps,reward:{coins:22+k*4,mp:10,heal:k===2?15:0}};
   }));
   const events=scenery.flatMap((names,stage)=>names.map((title,i)=>({
     id:'region-'+stage+'-'+i,title,text:['路旁有旅人想找人一起照看行李。','幾位居民停在道口，正把物資搬出樹陰。','驛站有人等候去下一處聚落。'][i],
