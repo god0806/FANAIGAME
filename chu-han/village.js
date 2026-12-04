@@ -279,7 +279,7 @@ function loop(time){
 }
 const directions={Shift:'sprint',ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'strafe-left',a:'strafe-left',A:'strafe-left',ArrowRight:'strafe-right',d:'strafe-right',D:'strafe-right'};
 map.addEventListener('keydown',e=>{if(!active||dialog.open||el('modal').open)return;if(e.target.closest('button')&&['Enter',' '].includes(e.key))return;if(directions[e.key]){e.preventDefault();held.add(directions[e.key]);destination=null}else if(['e','E',' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat&&near)talk(near)}});
-window.addEventListener('keyup',e=>{if(directions[e.key])held.delete(directions[e.key])});window.addEventListener('blur',()=>{held.clear();destination=null;savePosition()});document.addEventListener('visibilitychange',()=>{held.clear();destination=null;savePosition()});
+window.addEventListener('keyup',e=>{if(directions[e.key])held.delete(directions[e.key])});window.addEventListener('blur',()=>{held.clear();savePosition()});document.addEventListener('visibilitychange',()=>{held.clear();savePosition()});
 const mouseLook=el("mouse-look");
 function releaseMouse(){
   if(document.pointerLockElement===map)document.exitPointerLock();
@@ -312,7 +312,7 @@ document.addEventListener("mousemove",event=>{
 });
 let drag=null;
 map.addEventListener('pointerdown',e=>{
-  if(document.pointerLockElement===map)return;
+  if(dialog.open||patrols.isOpen()||el('modal').open||document.pointerLockElement===map)return;
   if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
   map.focus({preventScroll:true});
   map.setPointerCapture(e.pointerId);
@@ -479,6 +479,7 @@ show(true);draw();requestAnimationFrame(loop);
 window.villageInternals={world:()=>world,npcs:()=>npcs,pos:()=>pos,heading:()=>heading,operation:()=>operation,approach,goTo,route:()=>lastRoute,walking:()=>!!destination,
   releaseKeys:()=>held.clear(),blocked:()=>dialog.open||patrols.isOpen()||el('modal').open,isRoad:(x,y)=>navigator.isRoad(x,y),focus:()=>map.focus({preventScroll:true})};
 })();
+
 
 
 

@@ -75,7 +75,7 @@ window.createAdventureUI = function(api) {
   }
   function journal(){
     const stage=api.stage(),list=engine.list(stage),summary=engine.summary(stage);
-    const root=open('支線手札','本章委託與驛路奇遇','每章 3 段新故事，加上原有機關支線。到人物身邊接受委託；答錯可閱讀提示後重試，完成後自動領取一次獎勵。');
+    const root=open('支線手札','本章委託與驛路奇遇','每章有三項人物委託和一個機關任務。到人物身邊接受委託；答錯可閱讀提示後重試，完成後自動領取一次獎勵。');
     const tabs=document.createElement('div');tabs.className='adventure-filters';root.append(tabs);
     for(const [id,label] of [['all','全部'],['active','進行中'],['done','已完成']]){
       const b=button(tabs,label,()=>{filter=id;journal();});b.setAttribute('aria-pressed',String(filter===id));
@@ -86,7 +86,7 @@ window.createAdventureUI = function(api) {
       const p=q.progress,step=q.steps[Math.min(p.index,q.steps.length-1)];
       const card=document.createElement('article');card.className='adventure-card';root.append(card);
       const h=document.createElement('h3');h.textContent=q.title;card.append(h);
-      const status=document.createElement('small');status.textContent=(p.complete?'已完成':p.accepted?'進行中 '+(p.index+1)+'/'+q.steps.length:'可接受')+' · '+q.giver;card.append(status);
+      const status=document.createElement('small');status.textContent=(p.complete?'已完成':p.accepted?'進行中 '+(p.index+1)+'/'+q.steps.length:'可接受')+' · '+targetName(q.steps[0].target);card.append(status);
       const desc=document.createElement('p');desc.textContent=q.description;card.append(desc);
       const reward=document.createElement('p');reward.textContent='完成獎勵：'+rewardText(q.reward);card.append(reward);
       if(!p.complete)button(card,p.accepted?'前往：'+step.title:'拜訪：'+targetName(q.steps[0].target),()=>go(p.accepted?step.target:q.steps[0].target),true);
@@ -97,7 +97,7 @@ window.createAdventureUI = function(api) {
     }
     const legacy=document.createElement('article');legacy.className='adventure-card';root.append(legacy);
     const h=document.createElement('h3');h.textContent='機關委託 · '+api.legacy().title;legacy.append(h);
-    button(legacy,api.legacy().done?'機關支線已完成':'追蹤原有機關委託',api.legacyGo).disabled=api.legacy().done;
+    button(legacy,api.legacy().done?'機關支線已完成':'前往機關委託',api.legacyGo).disabled=api.legacy().done;
     if(summary.eventCount<3){
       button(root,'前往驛路奇遇 '+(summary.eventCount+1)+'/3',()=>go('encounter-'+summary.eventCount));
     }
@@ -159,5 +159,6 @@ window.createAdventureUI = function(api) {
   }
   return {refresh,journal,interact};
 };
+
 
 
