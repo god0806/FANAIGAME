@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>楚漢數策傳｜一元一次方程式</title>
+<style>
+:root{color-scheme:dark;--ink:#151b19;--panel:#222b25;--paper:#f3e8cc;--muted:#c5c6ad;--gold:#e5bc70;--line:#76664c;--red:#a44338}*{box-sizing:border-box}body{margin:0;background:#151b19;color:var(--paper);font:16px/1.6 system-ui,sans-serif}button,select,input{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);border-radius:7px;background:#252e28;padding:.56rem .85rem}button{cursor:pointer}button:not(:disabled):hover{border-color:var(--gold);background:#394438}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:3px solid var(--gold);outline-offset:3px}header{border-bottom:1px solid var(--line);background:#1d2520}header>div,.layout{max-width:1170px;margin:auto;padding:1rem 1.5rem}header>div{display:flex;justify-content:space-between;gap:.75rem;align-items:center;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:.75rem;font:bold 1.35rem Georgia,serif;letter-spacing:.08em}.seal{display:grid;place-items:center;background:var(--red);width:42px;height:42px;border-radius:8px}.actions{display:flex;gap:.5rem;flex-wrap:wrap}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:1.5rem;padding-top:1.6rem}aside{align-self:start;background:var(--panel);border:1px solid var(--line);padding:1rem;border-radius:12px}aside h2{margin:0 0 .75rem;font-size:1.2rem}nav{display:grid;gap:.5rem}nav button{text-align:left}nav button[aria-current=true]{border-color:var(--gold);background:#3a3c2b}small,.muted{color:var(--muted);font-size:.9rem}nav small{display:block}label.mode{display:grid;gap:.4rem;margin-top:1rem}select{width:100%}.hero{position:relative;isolation:isolate;overflow:hidden;min-height:205px;display:flex;align-items:end;padding:1.4rem;border-radius:13px;border:1px solid var(--line);background:linear-gradient(160deg,#292826,#515b47 58%,#9e7052)}.hero:before,.hero:after{content:'';position:absolute;inset:0;z-index:-1}.hero:before{background:#24362d;clip-path:polygon(0 66%,14% 29%,25% 60%,42% 21%,53% 58%,65% 38%,78% 65%,90% 32%,100% 56%,100% 100%,0 100%)}.hero:after{background:linear-gradient(transparent 10%,#121713 100%);z-index:-1}.sun{position:absolute;right:14%;top:14%;width:68px;aspect-ratio:1;border-radius:50%;background:#dfb777;box-shadow:0 0 38px #dfb77765;z-index:-2}.kicker{color:var(--gold);letter-spacing:.13em;font-size:.9rem;font-weight:700}h1,h2,p{margin:0}h1{font-family:Georgia,serif;letter-spacing:.11em;font-size:clamp(2rem,6vw,3.4rem);line-height:1.2;margin:.2rem 0 .5rem}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin:.85rem 0}.stats>div,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}.stats strong{display:block;font-variant-numeric:tabular-nums}.track{height:5px;background:#131a16;border-radius:9px;margin-top:.35rem;overflow:hidden}.track i{height:100%;display:block;background:var(--gold);transition:width .2s}.card{padding:1.2rem}.card h2{font-size:clamp(1.3rem,4vw,1.9rem);margin:.4rem 0}.card form{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}.card input{width:9rem;max-width:100%;background:#161e19}.primary{background:var(--gold);border-color:var(--gold);color:#211a12;font-weight:800}.primary:not(:disabled):hover{background:#f9d494}.feedback{white-space:pre-line;margin:.6rem 0;color:#f6e0ab}.skills{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}.skills button{flex:1;min-width:135px;text-align:left}.skills small{display:block}footer{margin:1rem 0}.timer{color:var(--gold);font-weight:bold}dialog{width:min(640px,calc(100% - 2rem));max-height:85vh;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:12px;padding:1rem}dialog::backdrop{background:#000a}dialog article{padding:.6rem 0;border-top:1px solid var(--line)}dialog h2{margin:.5rem 0}[hidden]{display:none!important}@media(max-width:720px){.layout{grid-template-columns:1fr;padding:1rem;gap:1rem}nav{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}aside{padding:.8rem}header>div{padding:.8rem 1rem}.hero{min-height:158px}.stats>div{padding:.5rem}.card{padding:.9rem}}
+</style></head><body>
+<header><div><div class="brand"><span class="seal" aria-hidden="true">策</span>楚漢數策傳</div><div class="actions"><button id="guide">玩法說明</button><button id="journal">軍師手札</button></div></div></header>
+<div class="layout"><aside><h2>楚漢征途</h2><nav id="chapters" aria-label="戰役章節"></nav><label class="mode">作戰模式<select id="mode"><option value="study">研習・不限時</option><option value="timed">挑戰・每題 45 秒</option></select></label></aside>
+<main><section class="hero"><span class="sun" aria-hidden="true"></span><div><div class="kicker" id="chapterTag"></div><h1 id="title"></h1><p id="story"></p></div></section>
+<div class="stats"><div><small>漢軍兵力</small><strong id="hp"></strong><div class="track" aria-hidden="true"><i id="hpBar"></i></div></div><div><small>謀略</small><strong id="mp"></strong><div class="track" aria-hidden="true"><i id="mpBar"></i></div></div><div><small>關卡進度</small><strong id="round"></strong><div class="track" aria-hidden="true"><i id="roundBar"></i></div></div></div>
+<section class="card" aria-labelledby="question"><div class="kicker" id="topic"></div><h2 id="question"></h2><p class="muted" id="context"></p><form id="answerForm"><label for="answer">x ＝</label><input id="answer" type="text" inputmode="text" maxlength="12" autocomplete="off" placeholder="輸入整數" required><button class="primary" type="submit">確認出擊</button><span id="timer" class="timer"></span></form><p id="feedback" class="feedback" role="status"></p><button id="advance" class="primary" hidden></button></section>
+<div class="skills"><button id="hint">張良獻策<small>顯示一步提示・10 MP</small></button><button id="shield">蕭何補給<small>恢復 25 兵力・15 MP</small></button><button id="check">韓信驗算<small>代入你的答案・每題一次</small></button></div>
+<footer class="muted">一元一次方程式練習・楚漢歷史情境改編</footer></main></div>
+<dialog id="dialog"><form method="dialog"><button>關閉</button></form><div id="dialogBody"></div></dialog>
+<script>
+'use strict';
+const chapters = [
+ {title:'鴻門赴宴', topic:'等量公理與一步方程式', story:'張良請你核對使團名冊，推算原有的人數。'},
+ {title:'暗度陳倉', topic:'兩步方程式', story:'韓信安排糧車，請你推算每車應載的糧袋。'},
+ {title:'滎陽對峙', topic:'去括號與負號', story:'漢軍清點前線糧袋，請你核對補給與支出的總數。'},
+ {title:'鴻溝議和', topic:'未知數在等號兩邊', story:'楚漢兩營盤點糧車，請你找出兩邊數量相等的條件。'},
+ {title:'垓下決戰', topic:'應用題列式、求解與驗算', story:'各隊回報物資清單。讀懂軍報，推算缺漏的數量。'}
+];
+const $ = id => document.getElementById(id);
+const random = (min,max) => min + Math.floor(Math.random()*(max-min+1));
+const sign = n => n < 0 ? ' − '+Math.abs(n) : ' ＋ '+n;
+const questionCount = 4;
+function makeQuestion(chapter, round) {
+ const x = random(3,13), a = random(2,5), b = random(2,8), c = random(1,6);
+ const basic = [
+  ['x'+sign(b)+' ＝ '+(x+b),'想把左邊的常數消掉。','兩邊同減 '+b+'，所以 x ＝ '+(x+b)+' − '+b+' ＝ '+x, v=>[v+b,x+b]],
+  ['x'+sign(-b)+' ＝ '+(x-b),'想恢復原來的量。','兩邊同加 '+b+'，所以 x ＝ '+(x-b)+' ＋ '+b+' ＝ '+x,v=>[v-b,x-b]],
+  [a+'x ＝ '+a*x,'想知道一組有多少。','兩邊同除以 '+a+'，所以 x ＝ '+x,v=>[a*v,a*x]],
+  ['x ÷ '+a+' ＝ '+x,'想知道分組前的總量。','兩邊同乘 '+a+'，所以 x ＝ '+x*a,v=>[v/a,x]]
+ ];
+ let data;
+ if(chapter===0) data=basic[round];
+ if(chapter===1){
+  const target=round%2 ? -x : x, offset=round%2 ? -b : b, total=a*target+offset;
+  data=[a+'x'+sign(offset)+' ＝ '+total,'先消去常數項，再處理係數。','兩邊同'+(offset<0?'加 ':'減 ')+b+'，得 '+a+'x ＝ '+a*target+'。兩邊同除以 '+a+'，得 x ＝ '+target,v=>[a*v+offset,total],target];
+ }
+ if(chapter===2){
+  const coef=round%2 ? -a : a, offset=round<2 ? b : -b, total=coef*(x+offset)+c;
+  data=[coef+'(x'+sign(offset)+')'+sign(c)+' ＝ '+total,'用分配律。括號外的係數要乘進每一項。','展開得 '+coef+'x'+sign(coef*offset)+sign(c)+' ＝ '+total+'，整理得 '+coef+'x ＝ '+coef*x+'，兩邊同除以 '+coef+'，得 x ＝ '+x,v=>[coef*(v+offset)+c,total],x];
+ }
+ if(chapter===3){
+  const p=a+c, d=c*x+b, total=a*x+d;
+  data=[p+'x'+sign(b)+' ＝ '+a+'x'+sign(d),'兩邊同減 '+a+'x，把未知數留在一邊。','兩邊同減 '+a+'x，再同減 '+b+'，得 '+c+'x ＝ '+(total-a*x-b)+'。兩邊同除以 '+c+'，得 x ＝ '+x,v=>[p*v+b,a*v+d],x];
+ }
+ if(chapter===4){
+  const tasks=[
+   ['每車載同樣多的糧袋。'+a+' 車加上臨時補入的 '+b+' 袋，共 '+(a*x+b)+' 袋。每車原有幾袋？',a,b],
+   [a+' 隊原先各有 x 捲繃帶。總共用掉 '+b+' 捲，還剩 '+(a*x-b)+' 捲。每隊原有幾捲？',a,-b],
+   ['倉中原有 x 箱箭。再運來 '+b+' 箱後，總數是 '+(x+b)+' 箱。原有幾箱？',1,b],
+   ['每箱原有 x 份口糧，每箱補入 '+b+' 份後，'+a+' 箱共 '+a*(x+b)+' 份。每箱原有幾份？',a,a*b]
+  ];
+  const [prompt,k,m]=tasks[round], total=k*x+m, term=k===1?'x':k+'x';
+  const equation=round===3?a+'(x'+sign(b)+') ＝ '+total:term+sign(m)+' ＝ '+total;
+  data=[prompt,'先設 x 為題目要找的數量，找出「總數」的兩種寫法。','列式 '+equation+'。整理得 '+term+' ＝ '+(k*x)+'，所以 x ＝ '+x+'。',v=>[k*v+m,total],x];
+ }
+ const [prompt,hint,steps,evaluate,explicit]=data;
+ const solution=explicit ?? (chapter===0 && round===3 ? a*x : x);
+ return {prompt,hint,steps,evaluate,solution};
+}
+const key='chu-han-equations-v1';
+const fresh={unlocked:0,cleared:[],notes:[],mode:'study'};
+let save={...fresh};
+try{const stored=JSON.parse(localStorage.getItem(key));if(stored && Number.isInteger(stored.unlocked) && stored.unlocked>=0 && stored.unlocked<chapters.length && Array.isArray(stored.notes) && Array.isArray(stored.cleared))save={...fresh,...stored};}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(save));}catch{}}
+let state, deadline=0;
+const feedback = message => {$('feedback').textContent=message;};
+function stats(){
+ $('hp').textContent=state.hp+' / 100'; $('mp').textContent=state.mp+' / 50';
+ $('round').textContent=state.correct+' / '+questionCount+' 題';
+ for(const [id,percent] of [['hpBar',state.hp],['mpBar',state.mp*2],['roundBar',state.correct*100/questionCount]])$(id).style.width=percent+'%';
+ const live=state.phase==='question';
+ $('hint').disabled=!live || state.hinted || state.mp<10;
+ $('shield').disabled=!live || state.mp<15 || state.hp===100;
+ $('check').disabled=!live || state.checked;
+}
+function map(){
+ $('chapters').replaceChildren(...chapters.map((item,i)=>{
+  const button=document.createElement('button'), sub=document.createElement('small');
+  button.textContent=(save.cleared.includes(i)?'✓ ':'')+item.title;
+  sub.textContent=item.topic;button.append(sub);button.disabled=i>save.unlocked;
+  button.setAttribute('aria-current',String(i===state.chapter));
+  button.addEventListener('click',()=>{if(i!==state.chapter)start(i);});
+  return button;
+ }));
+}
+function start(i){
+ state={chapter:i,correct:0,hp:100,mp:25};
+ $('chapterTag').textContent='第 '+(i+1)+' 章';
+ $('title').textContent=chapters[i].title;$('story').textContent=chapters[i].story;
+ $('topic').textContent=chapters[i].topic;map();nextQuestion();
+}
+function nextQuestion(){
+ state.phase='question';state.q=makeQuestion(state.chapter,state.correct);state.hinted=false;state.checked=false;
+ $('question').textContent=state.q.prompt;
+ $('context').textContent=state.chapter===4?'在紙上列式，再填入 x 的值。':'求出 x 的值，再確認出擊。';
+ $('answerForm').hidden=false;$('advance').hidden=true;$('answer').value='';feedback('');
+ deadline=save.mode==='timed'?Date.now()+45000:0;tick();stats();
+}
+function answerValue(){
+ const raw=$('answer').value.trim().normalize('NFKC').replace(/−/g,'-');
+ return /^[-+]?\d+$/.test(raw)?Number(raw):null;
+}
+function record(){
+ const {prompt,steps}=state.q;
+ save.notes=[{prompt,steps},...save.notes.filter(note=>note.prompt!==prompt)].slice(0,30);persist();
+}
+function resolve(value){
+ if(state.phase!=='question')return;
+ const q=state.q, correct=value===q.solution;
+ if(correct){
+  state.correct++;state.mp=Math.min(50,state.mp+8);
+  state.phase='correct';
+  const [left,right]=q.evaluate(value);
+  feedback('出擊成功！'+q.steps+'\n代入驗算：左邊 '+left+'，右邊 '+right+'。');
+ }else{
+  state.hp=Math.max(0,state.hp-25);state.phase='miss';record();
+  const [left,right]=value===null?[null,null]:q.evaluate(value);
+  const correction=value===null?'時間到，兵力減少 25。':'兵力減少 25。代入後左邊是 '+left+'，右邊是 '+right+'。';
+  feedback(correction+'\n'+q.steps);
+ }
+ deadline=0;$('answerForm').hidden=true;
+ const button=$('advance');button.hidden=false;
+ if(state.correct===questionCount){
+  state.phase='cleared';
+  if(!save.cleared.includes(state.chapter))save.cleared.push(state.chapter);
+  save.unlocked=Math.max(save.unlocked,Math.min(chapters.length-1,state.chapter+1));persist();map();
+  button.textContent=state.chapter===chapters.length-1?'查看征途戰報':'前往下一章';
+ }else if(state.hp===0){state.phase='lost';button.textContent='重整兵力，重打本章';}
+ else button.textContent=correct?'下一道軍令':'換一道同類題';
+ stats();button.focus();
+}
+function tick(){
+ if(!deadline){$('timer').textContent='';return;}
+ const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+ $('timer').textContent=remaining+' 秒';if(!remaining)resolve(null);
+}
+$('answerForm').addEventListener('submit',event=>{
+ event.preventDefault();tick();if(state.phase!=='question')return;
+ const value=answerValue();if(value===null){feedback('請輸入整數，例如 7 或 -3。');return;}resolve(value);
+});
+$('advance').onclick=()=>{
+ if(state.phase==='lost')return start(state.chapter);
+ if(state.phase==='cleared'){
+  if(state.chapter+1<chapters.length)return start(state.chapter+1);
+  openDialog('征途戰報',['已完成 '+save.cleared.length+' / '+chapters.length+' 章。','你可以從征途選擇任一已開放的章節重練，或到軍師手札複習錯題。']);
+  return;
+ }
+ nextQuestion();$('answer').focus();
+};
+$('hint').onclick=()=>{state.mp-=10;state.hinted=true;feedback('張良：'+state.q.hint);stats();};
+$('shield').onclick=()=>{state.mp-=15;state.hp=Math.min(100,state.hp+25);feedback('蕭何已調度補給，恢復兵力。');stats();};
+$('check').onclick=()=>{
+ const value=answerValue();if(value===null){feedback('先填入要驗算的整數。');$('answer').focus();return;}
+ const [left,right]=state.q.evaluate(value);state.checked=true;
+ feedback('韓信驗算：左邊 '+left+'，右邊 '+right+'。'+(left===right?'兩邊相等，可以出擊。':'兩邊還不相等，可以修改答案。'));stats();
+};
+$('mode').value=save.mode;
+$('mode').onchange=()=>{save.mode=$('mode').value;persist();if(state.phase==='question'){deadline=save.mode==='timed'?Date.now()+45000:0;tick();}};
+function openDialog(title,entries){
+ const body=$('dialogBody');const heading=document.createElement('h2');heading.textContent=title;
+ body.replaceChildren(heading,...entries.map(entry=>{const article=document.createElement('article');article.textContent=entry;return article;}));$('dialog').showModal();
+}
+$('guide').onclick=()=>openDialog('玩法說明',[
+ '扮演漢軍軍師。每章答對四題就能勝利，答錯或超時會扣 25 兵力，並換一道同類題。兵力歸零可以重打。',
+ '答對恢復 8 點謀略。用謀略取得提示或補給，也能請韓信代入你的答案驗算。',
+ '研習模式不限時。挑戰模式每題 45 秒。章節解鎖與軍師手札會保存在目前的瀏覽器。'
+]);
+$('journal').onclick=()=>openDialog('軍師手札',save.notes.length?save.notes.map(note=>note.prompt+' ｜ '+note.steps):['錯題和超時題的解法會記在這裡。']);
+start(save.unlocked);setInterval(tick,200);
+</script></body></html>
+
