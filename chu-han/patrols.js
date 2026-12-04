@@ -11,6 +11,7 @@
   ];
   const rosters = [[0,2,5],[6,1,2,0],[3,5,2,1],[7,4,5,2],[4,6,1,5]];
   const stageTitles=['雲柵','青樟','長蘆','盤嶂','白蘋'];
+  const random=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   function question(stage) {
     return window.chuYueCampaign.patrol(stage,Math.floor(Math.random()*150));
   }
@@ -203,4 +204,5 @@
     return {enter,step,challenge:(name,rounds,complete)=>engage({name,kind:'guard',attack:6},{rounds,complete}),actors:()=>enemies,draw:()=>enemies.forEach(enemy=>anchor(enemy.marker,enemy)),isOpen:()=>dialog.open};
   };
 })();
+
 
