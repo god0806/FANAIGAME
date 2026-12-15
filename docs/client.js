@@ -1,0 +1,1044 @@
+/**
+ * 兩軍交戰 — GitHub Pages Static P2P Client Controller
+ */
+(function () {
+  'use strict';
+
+  const COLS = ['A', 'B', 'C', 'D', 'E'];
+  const ROWS = [1, 2, 3, 4, 5];
+  const ALL_COORDS = [];
+  for (const r of ROWS) {
+    for (const c of COLS) ALL_COORDS.push(`${c}${r}`);
+  }
+
+  const socket = window.createP2PSocket();
+  const decks = Object.values(window.QuestionBank.DECK_CATALOG);
+  const $ = (id) => document.getElementById(id);
+
+  let gameState = null;
+  let clockOffsetMs = 0;
+  let timerInterval = null;
+
+  let localPlacements = {};
+  let selectedTroopId = null;
+
+  let activeTargetCoord = null;
+  let strikeBannerTimeout = null;
+  let lastNotifiedTurnKey = null;
+  let resultModalShownForMatch = false;
+
+  function showView(viewId) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    const el = $(viewId);
+    if (el) el.classList.add('active');
+  }
+
+  function showToast(text, cls = '') {
+    const container = $('toast-container');
+    const div = document.createElement('div');
+    div.className = `toast ${cls}`.trim();
+    div.textContent = text;
+    container.appendChild(div);
+    setTimeout(() => {
+      div.style.opacity = '0';
+      div.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => div.remove(), 260);
+    }, 3400);
+  }
+
+  function showStrikeBanner(type, icon, title, subHtml) {
+    const el = $('strike-banner');
+    el.className = `strike-banner type-${type}`;
+    $('strike-banner-icon').textContent = icon;
+    $('strike-banner-title').textContent = title;
+    $('strike-banner-sub').innerHTML = subHtml || '';
+    el.hidden = false;
+
+    if (strikeBannerTimeout) clearTimeout(strikeBannerTimeout);
+    strikeBannerTimeout = setTimeout(() => {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  function copyToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showToast(successMsg))
+        .catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch (_) {
+      showToast('請手動複製：' + text);
+    }
+    ta.remove();
+  }
+
+  function getInviteUrl(roomCode) {
+    const base = window.location.href.split('?')[0].split('#')[0];
+    return `${base}?room=${roomCode}`;
+  }
+
+  function getNickname() {
+    const val = $('input-nickname').value.trim();
+    if (val) {
+      localStorage.setItem('twoArmies_nickname', val);
+      return val;
+    }
+    return '指揮官';
+  }
+
+  function formatTimer(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function updateDeckDesc() {
+    const deckId = $('create-deck').value;
+    const deck = decks.find((d) => d.id === deckId);
+    if (deck) {
+      $('create-deck-desc').textContent = deck.description;
+      $('create-dice').checked = Boolean(deck.defaultUseDice);
+    }
+  }
+
+  function initLobby() {
+    const savedName = localStorage.getItem('twoArmies_nickname');
+    if (savedName) $('input-nickname').value = savedName;
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = params.get('room');
+    if (urlRoom) {
+      $('join-code').value = urlRoom.trim();
+      showToast(`已帶入邀請房號 ${urlRoom.trim()}，請點擊「立即加入戰場」！`);
+    }
+    updateDeckDesc();
+  }
+
+  function syncTopbar() {
+    if (!gameState) {
+      $('topbar-room-pill').hidden = true;
+      $('btn-leave').hidden = true;
+      return;
+    }
+    $('topbar-room-pill').hidden = gameState.isVsAI;
+    $('topbar-room-code').textContent = gameState.roomCode;
+    $('btn-leave').hidden = false;
+  }
+
+  function renderState() {
+    syncTopbar();
+    if (!gameState) {
+      showView('view-lobby');
+      return;
+    }
+    if (gameState.phase === 'waiting') {
+      resultModalShownForMatch = false;
+      showView('view-waiting');
+      renderWaitingRoom();
+    } else if (gameState.phase === 'deployment') {
+      resultModalShownForMatch = false;
+      $('modal-result').hidden = true;
+      $('modal-strike').hidden = true;
+      showView('view-deployment');
+      renderDeployment();
+    } else if (gameState.phase === 'battle' || gameState.phase === 'finished') {
+      showView('view-battle');
+      renderBattle();
+    }
+  }
+
+  function renderWaitingRoom() {
+    $('waiting-room-code').textContent = gameState.roomCode;
+    $('waiting-red-name').textContent = gameState.players.red.name || '等待加入...';
+    $('waiting-green-name').textContent = gameState.players.green.name || '等待加入...';
+    const timerText =
+      gameState.timeLimitSec > 0 ? `${gameState.timeLimitSec / 60} 分鐘限時` : '不限時間';
+    const diceText = gameState.useDice ? '啟用 Ⓓ 骰子部隊' : '標準兵力（雙 ④）';
+    $('waiting-settings-summary').textContent = `題庫：${gameState.deckMeta.name} ｜ ${timerText} ｜ ${diceText}`;
+  }
+
+  function renderDeployment() {
+    const myArmy = gameState.viewerArmy;
+    const enemyArmy = gameState.enemyArmy;
+    const myPlayer = gameState.players[myArmy];
+    const enemyPlayer = gameState.players[enemyArmy];
+    const armyTitle = myArmy === 'red' ? '紅軍陣營' : '綠軍陣營';
+
+    $('deploy-heading').textContent = `${armyTitle} — 部署你的 13 支部隊`;
+    $('deploy-board-badge').textContent = `${armyTitle}・部隊部署圖`;
+
+    if (myPlayer.deploymentLocked) {
+      localPlacements = { ...gameState.myPlacements };
+      selectedTroopId = null;
+    }
+
+    const oppPill = $('deploy-opponent-status');
+    if (enemyPlayer.deploymentLocked) {
+      oppPill.textContent = `✅ ${enemyPlayer.name || '敵軍'}已完成部署！`;
+      oppPill.classList.add('ready');
+    } else {
+      oppPill.textContent = `⏳ ${enemyPlayer.name || '敵軍'}正在部署部隊...`;
+      oppPill.classList.remove('ready');
+    }
+
+    const dicePanel = $('deploy-dice-panel');
+    if (gameState.useDice) {
+      dicePanel.hidden = false;
+      const diceCube = $('dice-cube');
+      const rollBtn = $('btn-roll-dice');
+      if (myPlayer.diceRolled) {
+        diceCube.textContent = myPlayer.diceValue;
+        diceCube.classList.remove('rolling');
+        $('dice-status-text').textContent = `你的 Ⓓ 部隊已決定為「${myPlayer.diceValue} 萬兵力」！現在可以把 13 支部隊部署到地圖中。`;
+        rollBtn.disabled = true;
+        rollBtn.textContent = `已擲出 ${myPlayer.diceValue} 萬`;
+      } else {
+        diceCube.textContent = '?';
+        $('dice-status-text').textContent = '本局啟用「Ⓓ 骰子部隊」規則，請先擲骰決定它的兵力（1～6 萬）！';
+        rollBtn.disabled = false;
+        rollBtn.textContent = '🎲 擲出骰子！';
+      }
+    } else {
+      dicePanel.hidden = true;
+    }
+
+    const placedIds = new Set(Object.values(localPlacements));
+    if (!myPlayer.deploymentLocked && (!selectedTroopId || placedIds.has(selectedTroopId))) {
+      const next = myPlayer.troops.find((t) => !placedIds.has(t.id));
+      selectedTroopId = next ? next.id : null;
+    }
+
+    const placedCount = placedIds.size;
+    $('deploy-progress-text').textContent = `已部署 ${placedCount} / ${myPlayer.troops.length} 支`;
+    const totalVal = myPlayer.diceRolled ? myPlayer.strength.total : '--';
+    $('deploy-total-strength').textContent = `總兵力 ${totalVal} 萬`;
+
+    const canEdit = !myPlayer.deploymentLocked && (!gameState.useDice || myPlayer.diceRolled);
+    $('btn-random-deploy').disabled = !canEdit;
+    $('btn-clear-deploy').disabled = !canEdit || placedCount === 0;
+    const lockBtn = $('btn-lock-deploy');
+    if (myPlayer.deploymentLocked) {
+      lockBtn.disabled = true;
+      lockBtn.textContent = '🔒 已鎖定部署，等待敵軍...';
+    } else {
+      lockBtn.disabled = !(canEdit && placedCount === myPlayer.troops.length);
+      lockBtn.textContent = '✅ 完成部署，準備開戰！';
+    }
+
+    const tray = $('deploy-troop-tray');
+    tray.innerHTML = '';
+    myPlayer.troops.forEach((t) => {
+      const isPlaced = placedIds.has(t.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `troop-token army-${myArmy}`;
+      if (t.isDice) btn.classList.add('is-dice');
+      if (isPlaced) btn.classList.add('placed');
+      if (selectedTroopId === t.id && !isPlaced) btn.classList.add('selected');
+      btn.textContent = t.label;
+      btn.title = t.value ? `${t.value} 萬兵力` : '請先擲骰決定兵力';
+      btn.disabled = !canEdit || isPlaced;
+      btn.addEventListener('click', () => {
+        selectedTroopId = t.id;
+        window.SoundFX.place();
+        renderDeployment();
+      });
+      tray.appendChild(btn);
+    });
+
+    renderMathGrid($('deploy-grid'), gameState.myBoard, {
+      mode: 'deploy',
+      army: myArmy,
+      canEdit,
+      troops: myPlayer.troops,
+      placements: localPlacements,
+    });
+  }
+
+  function handleDeployCellClick(coord) {
+    const myPlayer = gameState.players[gameState.viewerArmy];
+    if (myPlayer.deploymentLocked) return;
+    if (gameState.useDice && !myPlayer.diceRolled) {
+      showToast('請先點擊上方「擲出骰子」決定 Ⓓ 部隊兵力！', 'error');
+      return;
+    }
+
+    if (localPlacements[coord]) {
+      const removedId = localPlacements[coord];
+      delete localPlacements[coord];
+      selectedTroopId = removedId;
+      window.SoundFX.remove();
+      renderDeployment();
+      return;
+    }
+
+    if (!selectedTroopId) {
+      showToast('13 支部隊已全數放置完成！點擊格子可調整位置。');
+      return;
+    }
+
+    localPlacements[coord] = selectedTroopId;
+    window.SoundFX.place();
+    const placedIds = new Set(Object.values(localPlacements));
+    const next = myPlayer.troops.find((t) => !placedIds.has(t.id));
+    selectedTroopId = next ? next.id : null;
+    renderDeployment();
+  }
+
+  function renderBattle() {
+    const myArmy = gameState.viewerArmy;
+    const isMyTurn = gameState.phase === 'battle' && gameState.turn === myArmy;
+    const isFinished = gameState.phase === 'finished';
+
+    const turnKey = `${gameState.roomCode}_${gameState.turnNumber}_${gameState.turn}`;
+    if (isMyTurn && lastNotifiedTurnKey !== turnKey) {
+      lastNotifiedTurnKey = turnKey;
+      window.SoundFX.turnReady();
+    }
+
+    renderArmyHud('red', myArmy === 'red');
+    renderArmyHud('green', myArmy === 'green');
+
+    $('hud-red').classList.toggle('active-turn', gameState.phase === 'battle' && gameState.turn === 'red');
+    $('hud-green').classList.toggle('active-turn', gameState.phase === 'battle' && gameState.turn === 'green');
+
+    $('hud-round').textContent = `第 ${gameState.turnNumber} 回合`;
+    $('hud-deck-name').textContent = gameState.deckMeta.shortName;
+
+    const turnEl = $('hud-turn-banner');
+    turnEl.classList.remove('my-turn');
+    if (isFinished) {
+      turnEl.textContent =
+        gameState.winner === 'draw'
+          ? '🤝 對戰結束：平手'
+          : `🏆 ${gameState.winner === 'red' ? '紅軍' : '綠軍'}獲勝！`;
+    } else if (isMyTurn) {
+      turnEl.textContent = '⚡ 輪到你發動空襲！';
+      turnEl.classList.add('my-turn');
+    } else {
+      const oppName = gameState.players[gameState.enemyArmy].name || '敵軍';
+      turnEl.textContent = `⏳ ${oppName}正在瞄準計算...`;
+    }
+
+    updateTimerDisplay();
+
+    $('attack-board-hint').textContent = isFinished
+      ? '對戰結束！已顯示敵軍完整陣地與全部解答'
+      : isMyTurn
+      ? '⚡ 輪到你了！點擊任意未揭曉的格子解題發動空襲！'
+      : '等待敵軍完成空襲中，你可以先預覽題目心算！';
+
+    $('finished-strip').hidden = !isFinished;
+    $('btn-surrender').hidden = isFinished;
+
+    renderMathGrid($('battle-attack-grid'), gameState.enemyBoard, {
+      mode: 'attack',
+      army: gameState.enemyArmy,
+      isMyTurn,
+      isFinished,
+    });
+
+    renderMathGrid($('battle-defense-grid'), gameState.myBoard, {
+      mode: 'defense',
+      army: myArmy,
+      isFinished,
+    });
+
+    renderBattleLog();
+
+    if (isFinished) {
+      updateResultModalContent();
+      if (!resultModalShownForMatch) {
+        resultModalShownForMatch = true;
+        $('modal-strike').hidden = true;
+        $('modal-result').hidden = false;
+      }
+    }
+  }
+
+  function renderArmyHud(army, isMe) {
+    const p = gameState.players[army];
+    const armyLabel = army === 'red' ? '紅軍' : '綠軍';
+    $(`hud-${army}-name`).textContent = p.name || armyLabel;
+    $(`hud-${army}-tag`).textContent = isMe
+      ? `${armyLabel}（你）`
+      : p.isAI
+      ? `${armyLabel}（電腦 AI）`
+      : p.connected
+      ? `${armyLabel}（在線）`
+      : `${armyLabel}（離線）`;
+    $(`hud-${army}-strength`).textContent = p.strength.remaining;
+
+    const container = $(`hud-${army}-troops`);
+    container.innerHTML = '';
+    p.troops.forEach((t) => {
+      const span = document.createElement('span');
+      span.className = 'mini-troop';
+      if (t.isDice) span.classList.add('is-dice');
+      if (t.destroyed) span.classList.add('destroyed');
+      span.textContent = t.label;
+      span.title = t.destroyed ? `${t.value} 萬（已被殲滅）` : `${t.value} 萬（存活）`;
+      container.appendChild(span);
+    });
+  }
+
+  function updateTimerDisplay() {
+    const timerEl = $('hud-timer');
+    if (!gameState || !gameState.endsAt || gameState.phase !== 'battle') {
+      timerEl.hidden = true;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      return;
+    }
+    timerEl.hidden = false;
+    const tick = () => {
+      if (!gameState || !gameState.endsAt || gameState.phase !== 'battle') return;
+      const now = Date.now() + clockOffsetMs;
+      const left = Math.max(0, gameState.endsAt - now);
+      timerEl.textContent = formatTimer(left);
+      timerEl.classList.toggle('urgent', left <= 60 * 1000);
+    };
+    tick();
+    if (!timerInterval) timerInterval = setInterval(tick, 500);
+  }
+
+  function renderBattleLog() {
+    const logEl = $('battle-log');
+    logEl.innerHTML = '';
+    const logs = [...(gameState.logs || [])].reverse();
+    logs.forEach((item) => {
+      const div = document.createElement('div');
+      div.className = `log-item ${item.type || ''}`;
+      div.innerHTML = `<span class="log-time">[${item.time}]</span><span>${escapeHtml(item.text)}</span>`;
+      logEl.appendChild(div);
+    });
+  }
+
+  function renderMathGrid(container, boardData, opts) {
+    container.innerHTML = '';
+    const corner = document.createElement('div');
+    corner.className = 'grid-axis grid-corner';
+    container.appendChild(corner);
+
+    COLS.forEach((col) => {
+      const h = document.createElement('div');
+      h.className = 'grid-axis';
+      h.textContent = col;
+      container.appendChild(h);
+    });
+
+    ROWS.forEach((row) => {
+      const rh = document.createElement('div');
+      rh.className = 'grid-axis';
+      rh.textContent = row;
+      container.appendChild(rh);
+
+      COLS.forEach((col) => {
+        const coord = `${col}${row}`;
+        const cellData = boardData[coord];
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'cell-top-row';
+        const coordTag = document.createElement('span');
+        coordTag.className = 'cell-coord';
+        coordTag.textContent = coord;
+        topRow.appendChild(coordTag);
+
+        if (opts.mode === 'deploy') {
+          const troopId = opts.placements[coord];
+          if (troopId) {
+            const troop = opts.troops.find((t) => t.id === troopId);
+            if (troop) {
+              cell.classList.add(`has-troop-${opts.army}`);
+              const badge = document.createElement('span');
+              badge.className = `cell-troop-badge ${troop.isDice ? 'dice' : opts.army}`;
+              badge.textContent = troop.label;
+              topRow.appendChild(badge);
+            }
+          }
+          if (opts.canEdit) {
+            cell.classList.add('clickable');
+            cell.addEventListener('click', () => handleDeployCellClick(coord));
+          }
+        } else if (opts.mode === 'defense') {
+          const strike = cellData.strike;
+          if (cellData.troop) {
+            cell.classList.add(`has-troop-${opts.army}`);
+            const badge = document.createElement('span');
+            badge.className = `cell-troop-badge ${cellData.troop.isDice ? 'dice' : opts.army}`;
+            if (cellData.troop.destroyed) badge.classList.add('destroyed');
+            badge.textContent = cellData.troop.destroyed
+              ? `💥 ${cellData.troop.label}`
+              : cellData.troop.label;
+            topRow.appendChild(badge);
+          }
+          if (strike?.status === 'hit') {
+            cell.classList.add('state-hit');
+          } else if (strike?.status === 'miss') {
+            cell.classList.add('state-miss');
+            const pill = document.createElement('span');
+            pill.className = 'cell-status-pill pill-miss';
+            pill.textContent = '敵落空';
+            topRow.appendChild(pill);
+            const cross = document.createElement('div');
+            cross.className = 'miss-cross';
+            cross.textContent = '✕';
+            cell.appendChild(cross);
+          }
+        } else if (opts.mode === 'attack') {
+          const strike = cellData.strike;
+          if (strike?.status === 'hit') {
+            cell.classList.add('state-hit');
+            const pill = document.createElement('span');
+            pill.className = 'cell-status-pill pill-hit';
+            pill.textContent = `💥 擊中 ${strike.troopValue}萬`;
+            topRow.appendChild(pill);
+          } else if (strike?.status === 'miss') {
+            cell.classList.add('state-miss');
+            const pill = document.createElement('span');
+            pill.className = 'cell-status-pill pill-miss';
+            pill.textContent = '✕ 無部隊';
+            topRow.appendChild(pill);
+            const cross = document.createElement('div');
+            cross.className = 'miss-cross';
+            cross.textContent = '✕';
+            cell.appendChild(cross);
+          } else {
+            if (cellData.dudCount > 0 && !opts.isFinished) {
+              cell.classList.add('state-dud');
+              const pill = document.createElement('span');
+              pill.className = 'cell-status-pill pill-dud';
+              pill.textContent = `💧 啞彈×${cellData.dudCount}`;
+              topRow.appendChild(pill);
+            }
+            if (opts.isFinished && cellData.revealedTroop) {
+              const pill = document.createElement('span');
+              pill.className = 'cell-status-pill pill-revealed';
+              pill.textContent = `存活 ${cellData.revealedTroop.label}萬`;
+              topRow.appendChild(pill);
+            }
+            if (!opts.isFinished) {
+              cell.classList.add('clickable');
+              if (opts.isMyTurn) cell.classList.add('attackable-turn');
+              cell.addEventListener('click', () => handleAttackCellClick(coord));
+            }
+          }
+        }
+
+        cell.appendChild(topRow);
+        const mathDiv = document.createElement('div');
+        mathDiv.className = 'cell-math';
+        mathDiv.innerHTML = window.MathEngine.renderMathHtml(cellData.prompt);
+        cell.appendChild(mathDiv);
+
+        if (cellData.answerDisplay) {
+          const ansDiv = document.createElement('div');
+          ansDiv.className = 'cell-answer';
+          ansDiv.innerHTML = '答：' + window.MathEngine.renderMathHtml(cellData.answerDisplay);
+          cell.appendChild(ansDiv);
+        }
+        container.appendChild(cell);
+      });
+    });
+  }
+
+  function handleAttackCellClick(coord) {
+    if (!gameState || gameState.phase !== 'battle') return;
+    if (gameState.turn !== gameState.viewerArmy) {
+      showToast('目前是敵軍回合，請稍候再發動空襲！');
+      return;
+    }
+    const cellData = gameState.enemyBoard[coord];
+    if (!cellData || cellData.strike) return;
+
+    activeTargetCoord = coord;
+    $('strike-coord-label').textContent = coord;
+    $('strike-mode-label').textContent =
+      cellData.mode === 'equation'
+        ? '請解出下列一元一次方程式：'
+        : '請化簡下列一元一次式（或求代數式的值）：';
+    $('strike-problem-math').innerHTML = window.MathEngine.renderMathHtml(cellData.prompt);
+
+    const prefix = $('strike-input-prefix');
+    const input = $('strike-answer-input');
+    if (cellData.mode === 'equation') {
+      prefix.hidden = false;
+      prefix.textContent = `${cellData.variable || 'x'} =`;
+      input.placeholder = '例如：-24 或 10/3';
+      $('strike-format-hint').innerHTML =
+        '提示：直接輸入數值即可；分數請用斜線 <code>/</code> 表示（例如 <code>-10/3</code>、<code>1/20</code>）。';
+    } else {
+      prefix.hidden = true;
+      input.placeholder = '例如：-24x-36 或 5/4x 或 (33x+46)/6';
+      $('strike-format-hint').innerHTML =
+        '提示：請輸入化簡後的結果（例如 <code>17x+19</code>、<code>-7/24y</code>、<code>(33x+46)/6</code>），全形符號會自動轉換。';
+    }
+
+    $('strike-dud-warning').hidden = !(cellData.dudCount > 0);
+    $('strike-error-msg').hidden = true;
+    input.value = '';
+    updateStrikePreview();
+
+    $('modal-strike').hidden = false;
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function updateStrikePreview() {
+    if (!activeTargetCoord || !gameState) return;
+    const cellData = gameState.enemyBoard[activeTargetCoord];
+    const raw = $('strike-answer-input').value;
+    $('strike-preview-html').innerHTML = window.MathEngine.previewInputHtml(raw, cellData.mode);
+  }
+
+  function closeStrikeModal() {
+    $('modal-strike').hidden = true;
+    activeTargetCoord = null;
+  }
+
+  function updateResultModalContent() {
+    if (!gameState) return;
+    const myArmy = gameState.viewerArmy;
+    const winner = gameState.winner;
+
+    let trophy = '🤝';
+    let title = '雙方平手！';
+    if (winner === myArmy) {
+      trophy = '🏆';
+      title = `勝利！${myArmy === 'red' ? '紅軍' : '綠軍'}大獲全勝！`;
+    } else if (winner !== 'draw') {
+      trophy = '🎖️';
+      title = `惜敗！${winner === 'red' ? '紅軍' : '綠軍'}獲得勝利`;
+    }
+
+    const reasonMap = {
+      annihilation: '全數殲滅敵方 13 支部隊！',
+      timeout: '時間結束，依雙方剩餘兵力判定勝負！',
+      surrender: '對手宣布投降！',
+    };
+
+    $('result-trophy').textContent = trophy;
+    $('result-title').textContent = title;
+    $('result-subtitle').textContent = reasonMap[gameState.winReason] || '';
+
+    const grid = $('result-stats-grid');
+    grid.innerHTML = '';
+    ['red', 'green'].forEach((army) => {
+      const p = gameState.players[army];
+      const st = p.stats;
+      const acc = st.shots > 0 ? Math.round((st.correctAnswers / st.shots) * 100) : 0;
+      const hitRate = st.correctAnswers > 0 ? Math.round((st.hits / st.correctAnswers) * 100) : 0;
+      const box = document.createElement('div');
+      box.className = `stat-box ${army}`;
+      box.innerHTML = `
+        <h3>${army === 'red' ? '🔴 紅軍' : '🟢 綠軍'}：${escapeHtml(p.name || '')}</h3>
+        <div class="stat-row"><span>剩餘兵力</span><strong>${p.strength.remaining} 萬（${p.strength.remainingCount} 支）</strong></div>
+        <div class="stat-row"><span>空襲次數</span><strong>${st.shots} 次</strong></div>
+        <div class="stat-row"><span>數學答對率</span><strong>${acc}%（${st.correctAnswers}/${st.shots}）</strong></div>
+        <div class="stat-row"><span>啞彈次數</span><strong>${st.duds} 次</strong></div>
+        <div class="stat-row"><span>擊中敵軍部隊</span><strong>${st.hits} 支（命中率 ${hitRate}%）</strong></div>
+        <div class="stat-row"><span>累積摧毀兵力</span><strong>${st.damageDealt} 萬</strong></div>
+      `;
+      grid.appendChild(box);
+    });
+
+    const rematchStatus = $('result-rematch-status');
+    const meReady = gameState.players[myArmy].rematchReady;
+    const oppReady = gameState.players[gameState.enemyArmy].rematchReady;
+    if (meReady && !oppReady) {
+      rematchStatus.hidden = false;
+      rematchStatus.textContent = '✅ 你已提出再戰一場，等待對手確認中...';
+      $('btn-rematch').disabled = true;
+    } else if (!meReady && oppReady) {
+      rematchStatus.hidden = false;
+      rematchStatus.textContent = '🔥 對手想再戰一場！點擊「再戰一場」立即開局！';
+      $('btn-rematch').disabled = false;
+    } else {
+      rematchStatus.hidden = true;
+      $('btn-rematch').disabled = false;
+    }
+  }
+
+  // Event Bindings
+  $('create-deck').addEventListener('change', updateDeckDesc);
+
+  $('btn-create-room').addEventListener('click', () => {
+    const btn = $('btn-create-room');
+    btn.disabled = true;
+    btn.textContent = '☁️ 正在建立雲端房間...';
+    socket.emit(
+      'create_room',
+      {
+        name: getNickname(),
+        deckId: $('create-deck').value,
+        army: $('create-army').value,
+        timeLimitSec: Number($('create-timer').value),
+        useDice: $('create-dice').checked,
+        isVsAI: false,
+      },
+      (resp) => {
+        btn.disabled = false;
+        btn.textContent = '建立對戰房間';
+        if (!resp || !resp.ok) {
+          showToast(resp?.error || '建立房間失敗', 'error');
+          return;
+        }
+        localPlacements = {};
+        selectedTroopId = null;
+        showToast(`雲端房間 ${resp.roomCode} 建立成功！`);
+      }
+    );
+  });
+
+  $('btn-join-room').addEventListener('click', () => {
+    const roomCode = $('join-code').value.trim();
+    if (!roomCode) {
+      showToast('請輸入房間代碼！', 'error');
+      return;
+    }
+    const btn = $('btn-join-room');
+    btn.disabled = true;
+    btn.textContent = '📡 連線配對中...';
+    socket.emit(
+      'join_room',
+      { roomCode, name: getNickname() },
+      (resp) => {
+        btn.disabled = false;
+        btn.textContent = '立即加入戰場';
+        if (!resp || !resp.ok) {
+          showToast(resp?.error || '加入房間失敗', 'error');
+          return;
+        }
+        localPlacements = {};
+        selectedTroopId = null;
+        showToast(`成功加入房間 ${resp.roomCode}！`);
+      }
+    );
+  });
+
+  $('join-code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btn-join-room').click();
+  });
+
+  $('btn-start-ai').addEventListener('click', () => {
+    const deckId = $('ai-deck').value;
+    const deck = decks.find((d) => d.id === deckId);
+    socket.emit(
+      'create_room',
+      {
+        name: getNickname(),
+        deckId,
+        army: $('ai-army').value,
+        timeLimitSec: Number($('ai-timer').value),
+        useDice: deck ? deck.defaultUseDice : true,
+        isVsAI: true,
+        aiDifficulty: $('ai-difficulty').value,
+      },
+      (resp) => {
+        if (!resp || !resp.ok) {
+          showToast(resp?.error || '開局失敗', 'error');
+          return;
+        }
+        localPlacements = {};
+        selectedTroopId = null;
+      }
+    );
+  });
+
+  $('btn-copy-invite').addEventListener('click', () => {
+    if (!gameState) return;
+    copyToClipboard(getInviteUrl(gameState.roomCode), '已複製對戰邀請連結！快傳給同學吧！');
+  });
+  $('btn-copy-code').addEventListener('click', () => {
+    if (!gameState) return;
+    copyToClipboard(gameState.roomCode, `已複製房號 ${gameState.roomCode}`);
+  });
+  $('btn-copy-top').addEventListener('click', () => {
+    if (!gameState) return;
+    copyToClipboard(getInviteUrl(gameState.roomCode), '已複製對戰邀請連結！');
+  });
+
+  $('btn-roll-dice').addEventListener('click', () => {
+    const cube = $('dice-cube');
+    cube.classList.add('rolling');
+    window.SoundFX.dice();
+    let ticks = 0;
+    const spin = setInterval(() => {
+      cube.textContent = Math.floor(Math.random() * 6) + 1;
+      ticks++;
+      if (ticks >= 8) {
+        clearInterval(spin);
+        socket.emit('roll_dice', {}, (resp) => {
+          cube.classList.remove('rolling');
+          if (!resp || !resp.ok) {
+            showToast(resp?.error || '擲骰失敗', 'error');
+          } else {
+            showToast(`🎲 你擲出了 ${resp.value} 萬兵力的 Ⓓ 部隊！`);
+          }
+        });
+      }
+    }, 65);
+  });
+
+  $('btn-random-deploy').addEventListener('click', () => {
+    if (!gameState) return;
+    const myPlayer = gameState.players[gameState.viewerArmy];
+    if (myPlayer.deploymentLocked) return;
+    const shuffled = [...ALL_COORDS].sort(() => Math.random() - 0.5);
+    localPlacements = {};
+    myPlayer.troops.forEach((t, idx) => {
+      localPlacements[shuffled[idx]] = t.id;
+    });
+    selectedTroopId = null;
+    window.SoundFX.place();
+    renderDeployment();
+  });
+
+  $('btn-clear-deploy').addEventListener('click', () => {
+    localPlacements = {};
+    selectedTroopId = null;
+    window.SoundFX.remove();
+    renderDeployment();
+  });
+
+  $('btn-lock-deploy').addEventListener('click', () => {
+    socket.emit('lock_deployment', { placements: localPlacements }, (resp) => {
+      if (!resp || !resp.ok) {
+        showToast(resp?.error || '部署鎖定失敗', 'error');
+        return;
+      }
+      window.SoundFX.turnReady();
+      showToast('✅ 部隊部署已鎖定！');
+    });
+  });
+
+  $('mobile-board-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    $('panel-attack-board').classList.toggle('active-tab', tab === 'attack');
+    $('panel-defense-board').classList.toggle('active-tab', tab === 'defense');
+  });
+
+  $('strike-answer-input').addEventListener('input', () => {
+    $('strike-error-msg').hidden = true;
+    updateStrikePreview();
+  });
+
+  $('math-keypad').addEventListener('click', (e) => {
+    const btn = e.target.closest('.key-btn');
+    if (!btn) return;
+    const input = $('strike-answer-input');
+    const action = btn.dataset.action;
+    if (action === 'clear') {
+      input.value = '';
+    } else if (action === 'backspace') {
+      input.value = input.value.slice(0, -1);
+    } else if (btn.dataset.insert) {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const ins = btn.dataset.insert;
+      input.value = input.value.slice(0, start) + ins + input.value.slice(end);
+      const pos = start + ins.length;
+      input.setSelectionRange(pos, pos);
+    }
+    input.focus();
+    $('strike-error-msg').hidden = true;
+    updateStrikePreview();
+  });
+
+  $('strike-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!activeTargetCoord) return;
+    const answer = $('strike-answer-input').value.trim();
+    if (!answer) {
+      $('strike-error-msg').textContent = '請先輸入你的計算結果再發射！';
+      $('strike-error-msg').hidden = false;
+      return;
+    }
+
+    $('btn-submit-strike').disabled = true;
+    socket.emit('launch_airstrike', { coord: activeTargetCoord, answer }, (resp) => {
+      $('btn-submit-strike').disabled = false;
+      if (!resp || !resp.ok) {
+        if (resp?.formatError) {
+          $('strike-error-msg').textContent = `⚠️ ${resp.error}`;
+          $('strike-error-msg').hidden = false;
+        } else {
+          showToast(resp?.error || '空襲失敗', 'error');
+          closeStrikeModal();
+        }
+        return;
+      }
+      closeStrikeModal();
+    });
+  });
+
+  $('btn-close-strike').addEventListener('click', closeStrikeModal);
+  $('btn-cancel-strike').addEventListener('click', closeStrikeModal);
+
+  $('emote-buttons').addEventListener('click', (e) => {
+    const btn = e.target.closest('.emote-btn');
+    if (!btn) return;
+    socket.emit('send_emote', { text: btn.dataset.emote });
+  });
+
+  $('btn-surrender').addEventListener('click', () => {
+    if (!confirm('確定要宣布投降並結束這場對戰嗎？')) return;
+    socket.emit('surrender', {});
+  });
+
+  $('btn-inspect-board').addEventListener('click', () => {
+    $('modal-result').hidden = true;
+  });
+  $('btn-open-result-modal').addEventListener('click', () => {
+    $('modal-result').hidden = false;
+  });
+  $('btn-rematch').addEventListener('click', () => {
+    localPlacements = {};
+    selectedTroopId = null;
+    socket.emit('request_rematch', {});
+  });
+  $('btn-strip-rematch').addEventListener('click', () => {
+    localPlacements = {};
+    selectedTroopId = null;
+    socket.emit('request_rematch', {});
+  });
+
+  function leaveToLobby() {
+    socket.emit('leave_room');
+    gameState = null;
+    localPlacements = {};
+    selectedTroopId = null;
+    $('modal-result').hidden = true;
+    $('modal-strike').hidden = true;
+    if (window.location.search) {
+      const cleanUrl = window.location.href.split('?')[0];
+      window.history.replaceState({}, '', cleanUrl);
+    }
+    renderState();
+  }
+
+  $('btn-back-lobby').addEventListener('click', leaveToLobby);
+  $('btn-leave').addEventListener('click', () => {
+    if (
+      gameState &&
+      gameState.phase === 'battle' &&
+      !confirm('對戰正在進行中，確定要離開房間嗎？')
+    ) {
+      return;
+    }
+    leaveToLobby();
+  });
+
+  $('btn-rules').addEventListener('click', () => ($('modal-rules').hidden = false));
+  $('btn-close-rules').addEventListener('click', () => ($('modal-rules').hidden = true));
+  $('btn-ok-rules').addEventListener('click', () => ($('modal-rules').hidden = true));
+  $('btn-sound').addEventListener('click', () => {
+    const on = window.SoundFX.toggle();
+    $('btn-sound').textContent = on ? '🔊 音效開' : '🔇 音效關';
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('modal-strike').hidden) closeStrikeModal();
+      if (!$('modal-rules').hidden) $('modal-rules').hidden = true;
+    }
+  });
+
+  // Incoming Events
+  socket.on('game_state', (state) => {
+    const prevPhase = gameState?.phase;
+    gameState = state;
+    if (state.serverNow) {
+      clockOffsetMs = state.serverNow - Date.now();
+    }
+    if (prevPhase !== 'deployment' && state.phase === 'deployment') {
+      localPlacements = { ...state.myPlacements };
+      selectedTroopId = null;
+    }
+    renderState();
+  });
+
+  socket.on('strike_result', (outcome) => {
+    if (!gameState) return;
+    const isMeAttacker = outcome.attackerArmy === gameState.viewerArmy;
+    const attackerName = outcome.attackerArmy === 'red' ? '紅軍' : '綠軍';
+
+    if (outcome.type === 'hit') {
+      window.SoundFX.hit();
+      showStrikeBanner(
+        'hit',
+        '💥',
+        isMeAttacker
+          ? `空襲 ${outcome.coord} 命中！殲滅 ${outcome.troopValue} 萬敵軍！`
+          : `警報！敵軍空襲 ${outcome.coord}，我方損失 ${outcome.troopValue} 萬部隊！`,
+        `正確答案：${window.MathEngine.renderMathHtml(outcome.answerDisplay)}`
+      );
+    } else if (outcome.type === 'miss') {
+      window.SoundFX.miss();
+      showStrikeBanner(
+        'miss',
+        '💨',
+        isMeAttacker
+          ? `空襲 ${outcome.coord} 答對了，但該處無敵軍！`
+          : `好險！${attackerName}空襲 ${outcome.coord} 落空（該處無部隊）`,
+        `正確答案：${window.MathEngine.renderMathHtml(outcome.answerDisplay)}`
+      );
+    } else if (outcome.type === 'dud') {
+      window.SoundFX.dud();
+      showStrikeBanner(
+        'dud',
+        '💧',
+        isMeAttacker
+          ? `空襲 ${outcome.coord} 答案錯誤 — 發射了啞彈！`
+          : `好險！${attackerName}空襲 ${outcome.coord} 答錯，成為不會爆炸的啞彈！`,
+        '啞彈不會揭露該格是否有部隊，之後仍可再次攻打。'
+      );
+    }
+  });
+
+  socket.on('game_over', ({ winner }) => {
+    if (!gameState) return;
+    if (winner === gameState.viewerArmy) window.SoundFX.victory();
+    else if (winner !== 'draw') window.SoundFX.defeat();
+  });
+
+  socket.on('emote_received', ({ army, name, text }) => {
+    window.SoundFX.emote();
+    const prefix = army === 'red' ? '🔴' : '🟢';
+    showToast(`${prefix} ${name}：${text}`, `emote-${army}`);
+  });
+
+  socket.on('p2p_host_closed', () => {
+    showToast('⚠️ 房主已關閉房間連線，請返回大廳重新開局。', 'error');
+  });
+
+  initLobby();
+})();
