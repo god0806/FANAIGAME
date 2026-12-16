@@ -959,6 +959,7 @@
       input.setSelectionRange(endPos, endPos);
     }
     $('strike-error-msg').hidden = true;
+    window.SoundFX.keyTap();
     updateStrikePreview();
   });
 
@@ -1054,6 +1055,7 @@
   $('btn-sound').addEventListener('click', () => {
     const on = window.SoundFX.toggle();
     $('btn-sound').textContent = on ? '🔊 音效開' : '🔇 音效關';
+    if (on) window.SoundFX.place();
   });
 
   window.addEventListener('keydown', (e) => {

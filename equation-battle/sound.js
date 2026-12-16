@@ -1,76 +1,203 @@
 /**
  * Tactical Sound Synthesizer (Web Audio API — 100% offline, zero external files)
+ * Includes iOS / iPadOS Safari & mobile browser audio session unlocking.
  */
 (function (root) {
   'use strict';
+
+  // Minimal 1-sample silent WAV to switch iOS/iPadOS AVAudioSession to playback
+  const SILENT_WAV_DATA_URI =
+    'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==';
 
   class SoundFX {
     constructor() {
       this.enabled = true;
       this.ctx = null;
+      this.master = null;
+      this.unlocked = false;
+      this.mediaUnlocked = false;
+      this._silentAudio = null;
+      this._bindUnlockListeners();
+    }
+
+    _configureAudioSession() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) {}
+    }
+
+    _bindUnlockListeners() {
+      const onGesture = () => {
+        if (!this.enabled) return;
+        if (this.ctx && this.ctx.state === 'running' && this.unlocked && this.mediaUnlocked) {
+          return;
+        }
+        this.unlock();
+      };
+
+      const opts = { capture: true, passive: true };
+      ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'].forEach((evt) => {
+        document.addEventListener(evt, onGesture, opts);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (
+          document.visibilityState === 'visible' &&
+          this.enabled &&
+          this.ctx &&
+          this.ctx.state !== 'running'
+        ) {
+          this.ctx.resume().catch(() => {});
+        }
+      });
     }
 
     ensureCtx() {
       if (!this.enabled) return null;
+      this._configureAudioSession();
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
-      }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        const gain = this.ctx.createGain();
+        gain.gain.value = 1.65;
+        if (typeof this.ctx.createDynamicsCompressor === 'function') {
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -10;
+          comp.knee.value = 12;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.15;
+          gain.connect(comp);
+          comp.connect(this.ctx.destination);
+        } else {
+          gain.connect(this.ctx.destination);
+        }
+        this.master = gain;
       }
       return this.ctx;
     }
 
+    unlock() {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+
+      try {
+        if (!this.mediaUnlocked && typeof Audio !== 'undefined') {
+          if (!this._silentAudio) {
+            this._silentAudio = new Audio(SILENT_WAV_DATA_URI);
+            this._silentAudio.setAttribute('playsinline', '');
+            this._silentAudio.preload = 'auto';
+          }
+          const p = this._silentAudio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              this.mediaUnlocked = true;
+            }).catch(() => {});
+          } else {
+            this.mediaUnlocked = true;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (_) {}
+
+      if (ctx.state !== 'running') {
+        ctx
+          .resume()
+          .then(() => {
+            if (ctx.state === 'running') this.unlocked = true;
+          })
+          .catch(() => {});
+      } else {
+        this.unlocked = true;
+      }
+    }
+
+    _withRunningCtx(fn) {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      if (ctx.state === 'running') {
+        fn(ctx);
+        return;
+      }
+      const requestedAt = Date.now();
+      ctx
+        .resume()
+        .then(() => {
+          if (!this.enabled) return;
+          if (ctx.state === 'running' && Date.now() - requestedAt < 400) {
+            this.unlocked = true;
+            fn(ctx);
+          }
+        })
+        .catch(() => {});
+    }
+
     toggle() {
       this.enabled = !this.enabled;
+      if (this.enabled) {
+        this.unlock();
+      }
       return this.enabled;
     }
 
     tone(freq, duration, type = 'sine', volume = 0.14, startOffset = 0, endFreq = null) {
-      const ctx = this.ensureCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime + startOffset;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-      }
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
+      this._withRunningCtx((ctx) => {
+        const now = ctx.currentTime + startOffset;
+        const attack = Math.min(0.015, duration * 0.35);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0002, volume), now + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.master || ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      });
     }
 
     noise(duration, volume = 0.18, startOffset = 0, lowpassFreq = 900) {
-      const ctx = this.ensureCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime + startOffset;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(lowpassFreq, now);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      src.start(now);
-      src.stop(now + duration + 0.02);
+      this._withRunningCtx((ctx) => {
+        const now = ctx.currentTime + startOffset;
+        const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(lowpassFreq, now);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(Math.max(0.0002, volume), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master || ctx.destination);
+        src.start(now);
+        src.stop(now + duration + 0.02);
+      });
+    }
+
+    keyTap() {
+      this.tone(620, 0.032, 'triangle', 0.07, 0, 520);
     }
 
     place() {
