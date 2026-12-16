@@ -1587,25 +1587,103 @@ var {
 
 .math-keypad {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 10px;
+  padding: 10px;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.math-keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.math-keypad-vars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .key-btn {
-  min-width: 40px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
+  border-radius: 9px;
   border: 1.5px solid var(--border);
   background: #f8fafc;
-  font-size: 1rem;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.1rem;
   font-weight: 800;
   cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
 }
-.key-btn:hover { background: #e2e8f0; }
-.key-var { font-family: var(--font-math); font-style: italic; color: #1d4ed8; }
-.key-clear { font-size: 0.84rem; color: var(--red-main); }
+.key-btn:hover {
+  background: #e2e8f0;
+  border-color: var(--border-strong);
+}
+.key-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.key-num {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  font-family: Consolas, var(--font-sans);
+  font-size: 1.18rem;
+}
+.key-num:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+.key-zero {
+  grid-column: span 2;
+}
+
+.key-op {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+.key-op:hover {
+  background: #cbd5e1;
+}
+
+.key-var {
+  height: 36px;
+  background: var(--blue-soft);
+  border-color: #bfdbfe;
+  font-family: var(--font-math);
+  font-style: italic;
+  font-size: 1.12rem;
+  color: #1d4ed8;
+}
+.key-var:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.key-clear {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  font-size: 0.92rem;
+  color: var(--red-main);
+}
+.key-clear:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+.key-clear-all {
+  grid-column: span 2;
+}
 
 .strike-format-hint {
   font-size: 0.78rem;
@@ -2230,5 +2308,11 @@ var {
   }
   .result-stats-grid {
     grid-template-columns: 1fr;
+  }
+  .key-btn {
+    height: 44px;
+  }
+  .key-var {
+    height: 38px;
   }
 }

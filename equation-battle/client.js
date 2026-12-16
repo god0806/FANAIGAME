@@ -619,11 +619,15 @@
 
     $('strike-dud-warning').hidden = !(cellData.dudCount > 0);
     $('strike-error-msg').hidden = true;
+    const varsRow = $('math-keypad-vars');
+    if (varsRow) varsRow.hidden = cellData.mode === 'equation';
     input.value = '';
     updateStrikePreview();
 
     $('modal-strike').hidden = false;
-    setTimeout(() => input.focus(), 50);
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      setTimeout(() => input.focus(), 50);
+    }
   }
 
   function updateStrikePreview() {
@@ -870,24 +874,53 @@
     updateStrikePreview();
   });
 
+  $('math-keypad').addEventListener('mousedown', (e) => {
+    if (e.target.closest('.key-btn')) {
+      e.preventDefault();
+    }
+  });
+
   $('math-keypad').addEventListener('click', (e) => {
     const btn = e.target.closest('.key-btn');
     if (!btn) return;
     const input = $('strike-answer-input');
+    const isFocused = document.activeElement === input;
     const action = btn.dataset.action;
+
     if (action === 'clear') {
       input.value = '';
     } else if (action === 'backspace') {
-      input.value = input.value.slice(0, -1);
-    } else if (btn.dataset.insert) {
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
+      if (isFocused) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        if (start !== end) {
+          input.value = input.value.slice(0, start) + input.value.slice(end);
+          input.setSelectionRange(start, start);
+        } else if (start > 0) {
+          input.value = input.value.slice(0, start - 1) + input.value.slice(start);
+          input.setSelectionRange(start - 1, start - 1);
+        }
+      } else {
+        input.value = input.value.slice(0, -1);
+      }
+    } else if (btn.dataset.insert !== undefined) {
       const ins = btn.dataset.insert;
-      input.value = input.value.slice(0, start) + ins + input.value.slice(end);
-      const pos = start + ins.length;
-      input.setSelectionRange(pos, pos);
+      if (isFocused) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, start) + ins + input.value.slice(end);
+        const pos = start + ins.length;
+        input.setSelectionRange(pos, pos);
+      } else {
+        input.value += ins;
+      }
     }
-    input.focus();
+
+    if (!window.matchMedia('(pointer: coarse)').matches && document.activeElement !== input) {
+      input.focus();
+      const endPos = input.value.length;
+      input.setSelectionRange(endPos, endPos);
+    }
     $('strike-error-msg').hidden = true;
     updateStrikePreview();
   });

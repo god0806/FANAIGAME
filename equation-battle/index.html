@@ -483,17 +483,35 @@
         <div class="strike-error-msg" id="strike-error-msg" hidden></div>
 
         <div class="math-keypad" id="math-keypad">
-          <button type="button" class="key-btn" data-insert="-">−</button>
-          <button type="button" class="key-btn" data-insert="+">+</button>
-          <button type="button" class="key-btn" data-insert="/">/</button>
-          <button type="button" class="key-btn" data-insert="(">(</button>
-          <button type="button" class="key-btn" data-insert=")">)</button>
-          <button type="button" class="key-btn key-var" data-insert="x">x</button>
-          <button type="button" class="key-btn key-var" data-insert="y">y</button>
-          <button type="button" class="key-btn key-var" data-insert="a">a</button>
-          <button type="button" class="key-btn key-var" data-insert="b">b</button>
-          <button type="button" class="key-btn key-clear" data-action="backspace">⌫</button>
-          <button type="button" class="key-btn key-clear" data-action="clear">清除</button>
+          <div class="math-keypad-grid">
+            <button type="button" class="key-btn key-num" data-insert="7">7</button>
+            <button type="button" class="key-btn key-num" data-insert="8">8</button>
+            <button type="button" class="key-btn key-num" data-insert="9">9</button>
+            <button type="button" class="key-btn key-op" data-insert="/">/</button>
+            <button type="button" class="key-btn key-clear" data-action="backspace" aria-label="退格">⌫</button>
+
+            <button type="button" class="key-btn key-num" data-insert="4">4</button>
+            <button type="button" class="key-btn key-num" data-insert="5">5</button>
+            <button type="button" class="key-btn key-num" data-insert="6">6</button>
+            <button type="button" class="key-btn key-op" data-insert="-">−</button>
+            <button type="button" class="key-btn key-op" data-insert="+">+</button>
+
+            <button type="button" class="key-btn key-num" data-insert="1">1</button>
+            <button type="button" class="key-btn key-num" data-insert="2">2</button>
+            <button type="button" class="key-btn key-num" data-insert="3">3</button>
+            <button type="button" class="key-btn key-op" data-insert="(">(</button>
+            <button type="button" class="key-btn key-op" data-insert=")">)</button>
+
+            <button type="button" class="key-btn key-num key-zero" data-insert="0">0</button>
+            <button type="button" class="key-btn key-num" data-insert=".">.</button>
+            <button type="button" class="key-btn key-clear key-clear-all" data-action="clear">清除</button>
+          </div>
+          <div class="math-keypad-vars" id="math-keypad-vars">
+            <button type="button" class="key-btn key-var" data-insert="x">x</button>
+            <button type="button" class="key-btn key-var" data-insert="y">y</button>
+            <button type="button" class="key-btn key-var" data-insert="a">a</button>
+            <button type="button" class="key-btn key-var" data-insert="b">b</button>
+          </div>
         </div>
 
         <div class="strike-format-hint" id="strike-format-hint"></div>
