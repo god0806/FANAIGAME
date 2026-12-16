@@ -32,6 +32,43 @@
   let pendingGameOver = null;
   let bombingTimers = [];
   let bombingRafId = null;
+  let autoSwitchTabTimer = null;
+  let bombingImpactHoldUntil = 0;
+
+  function cancelAutoSwitchTab() {
+    if (autoSwitchTabTimer) {
+      clearTimeout(autoSwitchTabTimer);
+      autoSwitchTabTimer = null;
+    }
+  }
+
+  function setMobileBoardTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    $('panel-attack-board').classList.toggle('active-tab', tab === 'attack');
+    $('panel-defense-board').classList.toggle('active-tab', tab === 'defense');
+  }
+
+  function scheduleSwitchToAttackBoard() {
+    cancelAutoSwitchTab();
+    const waitMs = Math.max(0, bombingImpactHoldUntil - Date.now());
+    if (waitMs === 0 && !isBombingAnimating) {
+      setMobileBoardTab('attack');
+      return;
+    }
+    autoSwitchTabTimer = setTimeout(() => {
+      autoSwitchTabTimer = null;
+      if (
+        !isBombingAnimating &&
+        gameState &&
+        gameState.phase === 'battle' &&
+        gameState.turn === gameState.viewerArmy
+      ) {
+        setMobileBoardTab('attack');
+      }
+    }, waitMs || 1250);
+  }
 
   function showView(viewId) {
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -171,10 +208,12 @@
     }
     if (gameState.phase === 'waiting') {
       resultModalShownForMatch = false;
+      lastNotifiedTurnKey = null;
       showView('view-waiting');
       renderWaitingRoom();
     } else if (gameState.phase === 'deployment') {
       resultModalShownForMatch = false;
+      lastNotifiedTurnKey = null;
       $('modal-result').hidden = true;
       $('modal-strike').hidden = true;
       showView('view-deployment');
@@ -332,6 +371,7 @@
     if (isMyTurn && lastNotifiedTurnKey !== turnKey) {
       lastNotifiedTurnKey = turnKey;
       window.SoundFX.turnReady();
+      scheduleSwitchToAttackBoard();
     }
 
     renderArmyHud('red', myArmy === 'red');
@@ -862,11 +902,8 @@
   $('mobile-board-tabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.tab-btn');
     if (!btn) return;
-    const tab = btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    $('panel-attack-board').classList.toggle('active-tab', tab === 'attack');
-    $('panel-defense-board').classList.toggle('active-tab', tab === 'defense');
+    cancelAutoSwitchTab();
+    setMobileBoardTab(btn.dataset.tab);
   });
 
   $('strike-answer-input').addEventListener('input', () => {
@@ -989,6 +1026,7 @@
     gameState = null;
     localPlacements = {};
     selectedTroopId = null;
+    lastNotifiedTurnKey = null;
     $('modal-result').hidden = true;
     $('modal-strike').hidden = true;
     if (window.location.search) {
@@ -1061,6 +1099,8 @@
     }
     bombingTimers.forEach((id) => clearTimeout(id));
     bombingTimers = [];
+    cancelAutoSwitchTab();
+    bombingImpactHoldUntil = 0;
     isBombingAnimating = false;
     deferResultModal = false;
 
@@ -1081,13 +1121,9 @@
   }
 
   function ensureBoardVisibleForStrike(isMeAttacker) {
+    cancelAutoSwitchTab();
     if (window.innerWidth > 1120) return;
-    const tab = isMeAttacker ? 'attack' : 'defense';
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.tab === tab);
-    });
-    $('panel-attack-board').classList.toggle('active-tab', tab === 'attack');
-    $('panel-defense-board').classList.toggle('active-tab', tab === 'defense');
+    setMobileBoardTab(isMeAttacker ? 'attack' : 'defense');
   }
 
   function buildBombSvgHtml(attackerArmy, withFlame) {
@@ -1287,6 +1323,9 @@
       pendingGameState = null;
       pendingGameOver = null;
 
+      if (!isMeAttacker && !bufferedGameOver) {
+        bombingImpactHoldUntil = Date.now() + 1250;
+      }
       if (bufferedGameOver) deferResultModal = true;
       if (bufferedState) applyIncomingGameState(bufferedState);
 
