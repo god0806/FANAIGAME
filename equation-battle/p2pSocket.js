@@ -36,6 +36,8 @@
     const pendingGuestAcks = new Map(); // reqId -> {callback,expires}
     let nextReqId = 1;
     const snapshotKey = 'twoArmies_v2:' + (root.location?.pathname || '/');
+    const closedHostKey = snapshotKey + ':closedHost';
+    const HOST_RETURN_MS = 15 * 60 * 1000;
     const RECONNECT_MS = 60000;
     const SKIP_MS = 15000;
     const HEARTBEAT_MS = 3000;
@@ -57,13 +59,21 @@
       return Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
     }
 
-    // The host tab owns the full match. Guests keep only their room credentials.
+    function playerName(value) {
+      return typeof value === 'string' ? value.trim().normalize('NFC') : '';
+    }
+
+    // The host owns the match. Guests only need the room code and nickname.
+    function snapshot() {
+      const info = { ...session, role, army: myArmy, saved: Date.now() };
+      if (room) info.room = { ...room, timerHandle: null, aiTimerHandle: null };
+      return JSON.stringify(info);
+    }
+
     function saveSession() {
       if (!session || !myArmy) return;
       try {
-        const snapshot = { ...session, role, army: myArmy, saved: Date.now() };
-        if (room) snapshot.room = { ...room, timerHandle: null, aiTimerHandle: null };
-        root.sessionStorage.setItem(snapshotKey, JSON.stringify(snapshot));
+        root.sessionStorage.setItem(snapshotKey, snapshot());
       } catch (_) { /* Some private browsing modes disable sessionStorage. */ }
     }
 
@@ -72,11 +82,37 @@
         const info = JSON.parse(root.sessionStorage.getItem(snapshotKey));
         if (!info || Date.now() - info.saved > 86400000 || !/^\d{4}$/.test(info.code)) return null;
         if (!['guest','host','local_ai'].includes(info.role) ||
-            !['red','green'].includes(info.army) || !info.token) return null;
+            !['red','green'].includes(info.army) || !playerName(info.name)) return null;
         if (info.role !== 'guest' && (!info.room?.armies || info.room.code !== info.code)) return null;
         return info;
       } catch (_) { return null; }
     }
+
+    // Closing the host tab would otherwise remove the only copy of the game.
+    // Keep just the last interrupted room in this browser, never an explicit exit.
+    root.addEventListener?.('pagehide', () => {
+      if (role !== 'host' || !room || !session || startup || room.phase === 'finished') return;
+      try { root.localStorage.setItem(closedHostKey, snapshot()); } catch (_) {}
+    });
+    function closedHost() {
+      try {
+        const info = JSON.parse(root.localStorage.getItem(closedHostKey));
+        if (!info) return null;
+        if (info.role === 'host' && info.room?.code === info.code &&
+            info.room?.armies?.[info.army]?.name === info.name &&
+            Date.now() - info.saved <= HOST_RETURN_MS) return info;
+        root.localStorage.removeItem(closedHostKey);
+      } catch (_) {}
+      return null;
+    }
+    function clearClosedHost() {
+      if (role !== 'host' || !session) return;
+      try {
+        if (closedHost()?.code === session.code) root.localStorage.removeItem(closedHostKey);
+      } catch (_) {}
+    }
+    closedHost(); // Discard an expired backup when the lobby opens.
+    root.addEventListener?.('pageshow', clearClosedHost);
 
     function triggerLocal(event, data) {
       const fns = listeners.get(event) || [];
@@ -620,7 +656,7 @@
 
       if (event === 'request_rematch') {
         if (room.phase !== 'finished') return { ok: false };
-        if (role === 'host' && !room.guestToken) {
+        if (role === 'host' && !room.guestReserved) {
           waitForReplacement();
           return {ok:true};
         }
@@ -665,6 +701,7 @@
 
     function cleanupNetworking(forget = true, announce = false) {
       if (announce) {
+        clearClosedHost();
         if (role === 'guest') sendPacket(hostConn, { kind:'leave' });
         if (role === 'host') sendPacket(guestConn, { kind:'host_closed' });
       }
@@ -682,14 +719,15 @@
       if (before) before({ ok:false,cancelled:true,error:'連線已取消' });
     }
 
-    function completeStartup() {
+    function completeStartup(rejoined = false) {
       const resumed = retryUntil > 0;
       dialDeadline = retryUntil = nextDial = retries = 0;
       lastContact = lastPing = Date.now();
+      clearClosedHost();
       saveSession();
       const cb = startup;
       startup = null;
-      if (cb) cb({ ok:true,roomCode:session.code,army:myArmy,token:session.token });
+      if (cb) cb({ ok:true,roomCode:session.code,army:myArmy,token:session.token,rejoined:rejoined || resumed });
       if (resumed) notify('connected', '已重新連線，對戰進度已同步。');
     }
 
@@ -720,7 +758,7 @@
       Object.assign(room,{
         matchId:uniqueId(), boards:{red:match.red,green:match.green},
         phase:'waiting',winner:null,winReason:null,battleStartedAt:null,endsAt:null,
-        turn:'red',turnNumber:1,logs:[],skipAt:0,guestToken:null,
+        turn:'red',turnNumber:1,logs:[],skipAt:0,guestReserved:false,
       });
       addLog('等待新玩家加入。','system');
       broadcastState();
@@ -736,7 +774,7 @@
       if (!state.connected) return;
       state.connected = false;
       if (explicit) {
-        room.guestToken = null;
+        room.guestReserved = false;
         if (room.phase === 'battle') {
           finishGame(myArmy, 'left', '對手已離開，對戰結束。');
           return;
@@ -751,8 +789,7 @@
       broadcastState();
     }
 
-    // Only the admitted channel is allowed to drive the second army. The short
-    // room code alone cannot reclaim an occupied seat after a network failure.
+    // Reclaim only a disconnected seat. Never replace a live player by name.
     function acceptGuest(p, conn) {
       const active = () => peer === p && role === 'host' && room && conn === guestConn;
       const close = () => { if (active()) guestGone(); };
@@ -765,26 +802,32 @@
         if (!conn.open) return;
         const army = getOtherArmy(myArmy);
         if (msg.kind === 'join') {
-          const reject = error => sendPacket(conn,{ kind:'join_ack',ok:false,error });
-          if (typeof msg.token !== 'string' || !/^[a-f0-9]{32}$/.test(msg.token)) return reject('請重新整理網頁後加入。');
-          if (room.guestToken && room.guestToken !== msg.token) return reject('房間已滿，原座位保留給斷線玩家。');
-          if (!room.guestToken && (msg.resume || room.phase !== 'waiting')) return reject('原房間已結束。');
+          const reject = (error,busy=false) => sendPacket(conn,{ kind:'join_ack',ok:false,error,busy });
+          const st = room.armies[army];
+          const name = playerName(msg.name);
+          if (!name || name.length > 14) return reject('請輸入 1～14 字的暱稱。');
+          const rejoined = room.guestReserved;
+          if (rejoined) {
+            if (st.connected && guestConn?.open && Date.now() - lastContact < SILENT_MS) {
+              return reject('房間已滿。若剛斷線，請等原連線中斷後再試。', true);
+            }
+            if (name !== playerName(st.name)) return reject('座位已保留，請使用原本的暱稱重新加入。');
+          } else if (msg.resume || room.phase !== 'waiting') return reject('原房間已結束。');
           const old = guestConn;
           guestConn = conn;
           if (old && old !== conn) { try { old.close(); } catch (_) {} }
-          const st = room.armies[army];
-          if (!room.guestToken) {
-            room.guestToken = msg.token;
-            st.name = String(msg.name || '').trim().slice(0,14) || '挑戰者';
+          if (!rejoined) {
+            room.guestReserved = true;
+            st.name = name;
             room.phase = 'deployment';
             addLog(st.name + ' 加入了' + (army === 'red' ? '紅軍' : '綠軍') + '陣營！請雙方開始部署部隊。','system');
-          } else if (!st.connected) {
+          } else {
             addLog('對手已重新連線。','system');
           }
           room.skipAt = 0;
           st.connected = true;
           lastContact = lastPing = Date.now();
-          sendPacket(conn,{ kind:'join_ack',ok:true,roomCode:room.code,army });
+          sendPacket(conn,{ kind:'join_ack',ok:true,roomCode:room.code,army,rejoined });
           broadcastState();
           return;
         }
@@ -841,11 +884,12 @@
         if (!active() || !msg) return;
         lastContact = Date.now();
         if (msg.kind === 'join_ack' && dialDeadline) {
+          if (!msg.ok && msg.busy && retryUntil) return dialFailed(p,'busy');
           if (!msg.ok || session.code !== msg.roomCode || !['red','green'].includes(msg.army)) {
             return failConnection(msg.error || '房間驗證失敗。');
           }
           myArmy = msg.army;
-          completeStartup();
+          completeStartup(!!msg.rejoined);
           return;
         }
         if (dialDeadline || !myArmy) return;
@@ -942,14 +986,14 @@
       }
     }
 
-    function restore(cb) {
-      const info = readSession();
+    function restore(cb, manualHost = null) {
+      const info = manualHost || readSession();
       const urlRoom = new URLSearchParams(root.location?.search || '').get('room');
-      if (!info || (urlRoom && urlRoom.trim() !== info.code)) return cb({ok:false,skipped:true});
+      if (!info || (!manualHost && urlRoom && urlRoom.trim() !== info.code)) return cb({ok:false,skipped:true});
       cleanupNetworking(false);
       role = info.role;
       myArmy = info.army;
-      session = {code:info.code,token:info.token,name:info.name};
+      session = {code:info.code,token:info.token || uniqueId(),name:info.name};
       room = info.room || null;
       startup = cb;
       heartbeat = setInterval(checkProgress,500);
@@ -960,6 +1004,9 @@
         return;
       }
       if (role === 'host') {
+        // Upgrade rooms saved before nickname-based reconnects.
+        room.guestReserved ??= !!room.guestToken;
+        delete room.guestToken;
         room.armies[getOtherArmy(myArmy)].connected = false;
         room.skipAt = Date.now() + SKIP_MS;
       }
@@ -995,7 +1042,7 @@
           room = {
             code,
             matchId: uniqueId(),
-            guestToken: null,
+            guestReserved: false,
             skipAt: 0,
             deckId: match.meta.id,
             deckMeta: match.meta,
@@ -1054,11 +1101,15 @@
       if (event === 'join_room') {
         const code = String(payload.roomCode || '').trim();
         if (!/^\d{4}$/.test(code)) return cb({ok:false,error:'請輸入四位數房號。'});
-        const saved = readSession();
-        if (saved?.code === code && saved.role === 'guest') return restore(cb);
+        const name = playerName(payload.name ?? '挑戰者');
+        if (!name || name.length > 14) return cb({ok:false,error:'請輸入 1～14 字的暱稱。'});
+        // Manual joins always use the typed name, even with a previous guest session.
+        const host = [readSession(),closedHost()].find(info =>
+          info?.role === 'host' && info.code === code && playerName(info.name) === name);
+        if (host) return restore(cb,host);
         cleanupNetworking(true,true);
         role = 'guest';
-        session = {code,name:String(payload.name || '').trim().slice(0,14) || '挑戰者',token:uniqueId()};
+        session = {code,name,token:uniqueId()};
         startup = cb;
         heartbeat = setInterval(checkProgress,500);
         dial();

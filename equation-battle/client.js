@@ -170,6 +170,8 @@
       savePref('nickname',val);
       return val;
     }
+    $('input-nickname').value = '指揮官';
+    savePref('nickname','指揮官');
     return '指揮官';
   }
 
@@ -223,7 +225,7 @@
     }
     if (hasInvite) {
       $('join-code').value = urlRoom.trim();
-      showToast(`已帶入邀請房號 ${urlRoom.trim()}，請點擊「立即加入戰場」！`);
+      showToast(`已帶入房號 ${urlRoom.trim()}，請確認暱稱後點「加入或重連」。`);
     }
     updateDeckDesc();
     updateAiDeckDesc();
@@ -865,6 +867,11 @@
   });
 
   $('btn-join-room').addEventListener('click', () => {
+    if (!$('input-nickname').value.trim()) {
+      showToast('請輸入暱稱，斷線重連時請用原本的暱稱。','error');
+      $('input-nickname').focus();
+      return;
+    }
     const roomCode = $('join-code').value.trim();
     if (!/^\d{4}$/.test(roomCode)) {
       showToast('請輸入 4 位數房號。','error');
@@ -879,14 +886,14 @@
       { roomCode, name: getNickname() },
       (resp) => {
         setLobbyBusy(false);
-        btn.textContent = '立即加入戰場';
+        btn.textContent = '加入或重連';
         if (!resp || !resp.ok) {
           showToast(resp?.error || '加入房間失敗', 'error');
           return;
         }
         localPlacements = {};
         selectedTroopId = null;
-        showToast(`成功加入房間 ${resp.roomCode}！`);
+        showToast(resp.rejoined ? `已回到房間 ${resp.roomCode}，進度已同步！` : `成功加入房間 ${resp.roomCode}！`);
       }
     );
   });
