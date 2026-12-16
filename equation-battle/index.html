@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12213c" />
   <title>兩軍交戰 — 國中數學連線對戰遊戲</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -16,7 +17,7 @@
       </div>
       <div>
         <div class="brand-title">兩軍交戰</div>
-        <div class="brand-sub">國中數學戰術連線對戰（雲端 P2P 靜態版）</div>
+        <div class="brand-sub">國中數學 · 解題對戰</div>
       </div>
     </div>
 
@@ -27,12 +28,16 @@
     </div>
 
     <div class="topbar-right">
-      <button class="btn btn-ghost btn-sm" id="btn-rules">📖 規則說明</button>
+      <button class="btn btn-ghost btn-sm" id="btn-rules">遊戲規則</button>
       <button class="btn btn-ghost btn-sm" id="btn-sound" title="切換音效">🔊 音效開</button>
-      <button class="btn btn-danger-outline btn-sm" id="btn-leave" hidden>🚪 離開房間</button>
+      <button class="btn btn-danger-outline btn-sm" id="btn-leave" hidden>離開</button>
     </div>
   </header>
 
+  <div id="net-status" role="status" hidden><span id="net-text"></span>
+    <button class="btn btn-ghost btn-sm" id="net-retry" hidden>再試一次</button>
+    <button class="btn btn-ghost btn-sm" id="net-leave">回大廳</button>
+  </div>
   <!-- Floating Emote / Notification Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -52,43 +57,35 @@
     <!-- ==================== VIEW 1: LOBBY ==================== -->
     <section id="view-lobby" class="view active">
       <div class="hero-card">
-        <div class="hero-stars">
-          <div class="medallion medallion-red">
-            <span>★</span>
-            <small>紅軍陣營</small>
-          </div>
-          <div class="hero-vs">VS</div>
-          <div class="medallion medallion-green">
-            <span>★</span>
-            <small>綠軍陣營</small>
-          </div>
+        <div class="battle-art">
+          <h1>兩軍交戰</h1>
+          <p>排兵布陣　解題奪勝</p>
         </div>
-        <h1>兩軍交戰：數學空襲對決</h1>
-        <p class="hero-desc">
-          改編自經典國中數學學習單（原設計：彰化縣二林國中 蔡慶鴻老師）。<br />
-          秘密部署你的 <strong>13 支部隊</strong>，靠解題精準發動空襲，全數殲滅敵軍即獲勝！
-        </p>
-
         <div class="nickname-bar">
-          <label for="input-nickname">你的指揮官暱稱</label>
+          <label for="input-nickname">指揮官暱稱</label>
           <input
             type="text"
             id="input-nickname"
             maxlength="14"
-            placeholder="輸入暱稱（例如：數學戰神）"
+            placeholder="輸入暱稱，最多 14 字"
             autocomplete="off"
           />
+          <div class="lobby-note">每隊 13 支部隊，輪流選格解題。答對才能知道是否命中！</div>
         </div>
       </div>
-
+      <div class="mode-picker" aria-label="選擇遊戲模式">
+        <button data-mode="0" aria-pressed="true">建立房間</button>
+        <button data-mode="1" aria-pressed="false">加入房間</button>
+        <button data-mode="2" aria-pressed="false">單人練習</button>
+      </div>
       <div class="lobby-grid">
         <!-- Card 1: Create Multiplayer Room -->
         <div class="panel-card">
           <div class="panel-header">
-            <span class="panel-icon">⚔️</span>
+            <span class="panel-icon">⚑</span>
             <div>
-              <h2>建立雙人連線房</h2>
-              <p>透過 WebRTC P2P 跨網直連，分享房號或連結即可開戰</p>
+              <h2>建立雙人房</h2>
+              <p>選好題庫和限時，邀請同學對戰。</p>
             </div>
           </div>
 
@@ -115,8 +112,8 @@
             <div class="form-group">
               <label for="create-army">選擇陣營</label>
               <select id="create-army">
-                <option value="red">🔴 紅軍（先攻）</option>
-                <option value="green">🟢 綠軍（後攻）</option>
+                <option value="red">紅軍・先攻</option>
+                <option value="green">綠軍・後攻</option>
                 <option value="random">🎲 隨機分配</option>
               </select>
             </div>
@@ -133,7 +130,7 @@
 
           <label class="checkbox-row">
             <input type="checkbox" id="create-dice" checked />
-            <span>啟用 <strong>Ⓓ 骰子部隊</strong> 規則（取代 1 支 ④ 萬部隊，擲骰決定 1~6 萬兵力）</span>
+            <span><strong>骰子部隊</strong>　將一支 4 萬部隊改為隨機 1～6 萬。</span>
           </label>
 
           <button class="btn btn-primary btn-block btn-lg" id="btn-create-room">
@@ -144,10 +141,10 @@
         <!-- Card 2: Join Room -->
         <div class="panel-card">
           <div class="panel-header">
-            <span class="panel-icon">📡</span>
+            <span class="panel-icon">◎</span>
             <div>
               <h2>加入對戰房間</h2>
-              <p>輸入對手分享的 4 位數房號立即參戰</p>
+              <p>輸入對方分享的 4 位房號。</p>
             </div>
           </div>
 
@@ -157,7 +154,7 @@
               type="text"
               id="join-code"
               class="input-room-code"
-              maxlength="6"
+              maxlength="4"
               inputmode="numeric"
               placeholder="例如：4829"
               autocomplete="off"
@@ -169,20 +166,18 @@
           </button>
 
           <div class="lan-info-box">
-            <div class="lan-title">☁️ 雲端直連模式（GitHub Pages 支援）</div>
-            <small>
-              本版本不需額外架設伺服器！雙方只要用手機、平板或電腦打開同一個網頁，即可輸入房號跨網路即時對戰。房主在對戰期間請勿關閉分頁。
-            </small>
+            <div class="lan-title">連線小提醒</div>
+            <small>雙方都要連上網路。對戰期間請房主保持分頁開啟，短暫斷線時遊戲會嘗試重連。</small>
           </div>
         </div>
 
         <!-- Card 3: Solo vs AI -->
         <div class="panel-card">
           <div class="panel-header">
-            <span class="panel-icon">🤖</span>
+            <span class="panel-icon">✦</span>
             <div>
-              <h2>單人挑戰電腦 AI</h2>
-              <p>隨時獨自練習解題與排兵布陣（免網路也能玩）</p>
+              <h2>單人練習</h2>
+              <p>挑戰電腦，不需網路連線。</p>
             </div>
           </div>
 
@@ -207,18 +202,18 @@
 
           <div class="form-row-2">
             <div class="form-group">
-              <label for="ai-difficulty">電腦難度</label>
+              <label for="ai-difficulty">電腦難度（答對率）</label>
               <select id="ai-difficulty">
-                <option value="easy">新兵（65% 答對率）</option>
-                <option value="normal" selected>上尉（82% 答對率）</option>
-                <option value="hard">將軍（94% 答對率）</option>
+                <option value="easy">新兵 · 65%</option>
+                <option value="normal" selected>上尉 · 82%</option>
+                <option value="hard">將軍 · 94%</option>
               </select>
             </div>
             <div class="form-group">
               <label for="ai-army">你的陣營</label>
               <select id="ai-army">
-                <option value="red">🔴 紅軍（先攻）</option>
-                <option value="green">🟢 綠軍（後攻）</option>
+                <option value="red">紅軍・先攻</option>
+                <option value="green">綠軍・後攻</option>
               </select>
             </div>
           </div>
@@ -237,6 +232,7 @@
           </button>
         </div>
       </div>
+      <footer class="credit">改編自彰化縣二林國中 蔡慶鴻老師設計的《兩軍交戰》學習單</footer>
     </section>
 
     <!-- ==================== VIEW 2: WAITING ROOM ==================== -->
@@ -303,7 +299,7 @@
         <div class="deploy-tray-header">
           <div>
             <strong>你的部隊（餘兵池）：</strong>
-            <span id="deploy-progress-text">已部署 0 / 13 支</span>
+            <span id="deploy-progress-text" aria-live="polite">已部署 0 / 13 支</span>
             <span class="strength-pill" id="deploy-total-strength">總兵力 -- 萬</span>
           </div>
           <div class="deploy-btns">
@@ -312,6 +308,7 @@
             <button class="btn btn-primary" id="btn-lock-deploy" disabled>✅ 完成部署，準備開戰！</button>
           </div>
         </div>
+        <progress id="placement-meter" value="0" max="13" aria-label="部署進度"></progress>
         <div class="troop-tray" id="deploy-troop-tray"></div>
       </div>
 
@@ -319,7 +316,7 @@
       <div class="board-card">
         <div class="board-card-header">
           <span class="board-badge" id="deploy-board-badge">部隊部署圖</span>
-          <span class="board-note">你的題目與解答（敵軍空襲時須答對這些題目才能攻擊你）</span>
+          <span class="board-note">敵方須答對該格題目才能攻擊。</span>
         </div>
         <div class="math-grid-wrapper">
           <div class="math-grid" id="deploy-grid"></div>
@@ -353,7 +350,7 @@
         <!-- Center Turn & Timer -->
         <div class="turn-hud">
           <div class="turn-round" id="hud-round">第 1 回合</div>
-          <div class="turn-indicator" id="hud-turn-banner">輪到紅軍空襲</div>
+          <div class="turn-indicator" id="hud-turn-banner" role="status" aria-live="polite">輪到紅軍空襲</div>
           <div class="timer-display" id="hud-timer" hidden>10:00</div>
           <div class="deck-pill" id="hud-deck-name">一元一次方程式</div>
         </div>
@@ -443,8 +440,12 @@
     </section>
   </main>
 
+  <dialog id="inspect" aria-labelledby="inspect-label">
+    <div class="modal-header"><strong id="inspect-label"></strong><button id="close-inspect" class="modal-close" aria-label="關閉">✕</button></div>
+    <div id="inspect-question"></div><div id="inspect-answer"></div>
+  </dialog>
   <!-- ==================== MODAL: AIRSTRIKE LAUNCH ==================== -->
-  <div class="modal-backdrop" id="modal-strike" hidden>
+  <div class="modal-backdrop" id="modal-strike" role="dialog" aria-modal="true" aria-labelledby="strike-mode-label" hidden>
     <div class="modal-dialog strike-modal">
       <div class="modal-header">
         <div class="strike-target-tag">
@@ -468,7 +469,7 @@
           <span class="strike-input-prefix" id="strike-input-prefix">x =</span>
           <input
             type="text"
-            id="strike-answer-input"
+            id="strike-answer-input" aria-label="你的答案" maxlength="96" autocapitalize="off" enterkeyhint="send"
             placeholder="輸入答案（分數用 / 表示，如 -10/3）"
             autocomplete="off"
             spellcheck="false"
@@ -480,7 +481,7 @@
           <span id="strike-preview-html" class="preview-value"></span>
         </div>
 
-        <div class="strike-error-msg" id="strike-error-msg" hidden></div>
+        <div class="strike-error-msg" id="strike-error-msg" role="alert" hidden></div>
 
         <div class="math-keypad" id="math-keypad">
           <div class="math-keypad-grid">
@@ -527,13 +528,14 @@
   </div>
 
   <!-- ==================== MODAL: VICTORY / RESULT ==================== -->
-  <div class="modal-backdrop" id="modal-result" hidden>
+  <div class="modal-backdrop" id="modal-result" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
     <div class="modal-dialog result-modal">
       <div class="result-trophy" id="result-trophy">🏆</div>
       <h2 id="result-title">紅軍獲得勝利！</h2>
       <p class="result-subtitle" id="result-subtitle"></p>
 
       <div class="result-stats-grid" id="result-stats-grid"></div>
+      <details id="mistakes" hidden><summary id="mistake-title"></summary><div id="mistake-list"></div></details>
       <div class="result-rematch-status" id="result-rematch-status" hidden></div>
 
       <div class="modal-footer result-actions">
@@ -556,7 +558,7 @@
           <span class="rule-num">步驟 1</span>
           <div>
             <strong>紅綠兩軍對決</strong>
-            <p>兩人連線（或單人挑戰電腦 AI），分別扮演<strong>紅軍</strong>與<strong>綠軍</strong>，各自擁有專屬的 5×5（A1～E5）數學地圖。</p>
+            <p>兩人連線（或單人練習），分別扮演<strong>紅軍</strong>與<strong>綠軍</strong>，各自擁有專屬的 5×5（A1～E5）數學地圖。</p>
           </div>
         </div>
         <div class="rule-step">
@@ -600,8 +602,8 @@
     </div>
   </div>
 
-  <!-- PeerJS CDN for serverless WebRTC P2P multiplayer on GitHub Pages -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Local PeerJS 1.5.4 bundle. License in vendor/LICENSE. -->
+  <script src="./vendor/peerjs.min.js"></script>
   <script src="./mathParser.js"></script>
   <script src="./questionBank.js"></script>
   <script src="./sound.js"></script>

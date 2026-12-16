@@ -118,8 +118,12 @@
   // ============================================================
   // 2. 共用數學工具與格式化函式
   // ============================================================
+  let backupSeed = null;
   function randInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+    // A stalled random source must not leave either 5×5 board incomplete.
+    const sample = backupSeed === null ? Math.random()
+      : (backupSeed = (Math.imul(1664525, backupSeed) + 1013904223) >>> 0) / 4294967296;
+    return Math.floor(sample * (max - min + 1)) + min;
   }
 
   function pick(arr) {
@@ -127,9 +131,9 @@
   }
 
   function pickNonZero(min, max) {
-    let v = 0;
-    while (v === 0) v = randInt(min, max);
-    return v;
+    if (min > 0 || max < 0) return randInt(min, max);
+    const v = randInt(min, max - 1);
+    return v < 0 ? v : v + 1;
   }
 
   function gcd(a, b) {
@@ -976,12 +980,13 @@
       const a = pick([-12, -10, -9, -7, -5, 4, 6, 8, 9, 10]);
       const b = pick([-8, -6, -4, -3, 3, 4, 6, 8]);
       const f = formatFracAns(a, b);
+      const coefficient = Math.abs(a) === Math.abs(b) ? (a === b ? '' : '-') : null;
       const aStr = a < 0 ? `(${a}${v})` : `${a}${v}`;
       const bStr = b < 0 ? `(${b})` : `${b}`;
       return {
         prompt: `${aStr} ÷ ${bStr} =`,
-        answer: `${f.answer}${v}`,
-        answerDisplay: `${f.display}${v}`,
+        answer: `${coefficient ?? f.answer}${v}`,
+        answerDisplay: `${coefficient ?? f.display}${v}`,
         variable: v,
       };
     }
@@ -990,16 +995,22 @@
   function generateUniqueList(generatorFn, count) {
     const seen = new Set();
     const list = [];
-    let guard = 0;
-    while (list.length < count && guard < 3000) {
-      guard++;
-      const item = generatorFn();
-      if (!seen.has(item.prompt)) {
+    let duplicates = 0;
+    try {
+      while (list.length < count) {
+        const item = generatorFn();
+        if (seen.has(item.prompt)) {
+          if (++duplicates === 100) backupSeed = 1;
+          if (duplicates > 3000) throw new Error('無法產生足夠的不重複題目');
+          continue;
+        }
         seen.add(item.prompt);
         list.push(item);
       }
+      return list;
+    } finally {
+      backupSeed = null;
     }
-    return list;
   }
 
   const EQ_GENERATORS = {

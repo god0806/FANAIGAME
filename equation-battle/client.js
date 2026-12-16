@@ -15,7 +15,36 @@
   const decks = Object.values(window.QuestionBank.DECK_CATALOG);
   const $ = (id) => document.getElementById(id);
 
-  let gameState = null;
+  const title = document.title;
+  const readPref = key=>{try{return localStorage.getItem('twoArmies_'+key)}catch{return null}};
+  const savePref = (key,val)=>{try{localStorage.setItem('twoArmies_'+key,val)}catch{}};
+  let netBusy=false, rolling=null, gameState=null;
+  function setLobbyBusy(busy){
+    for (const id of ['btn-create-room','btn-join-room','btn-start-ai']) $(id).disabled=busy||netBusy;
+  }
+  function selectMode(idx){
+    document.querySelectorAll('[data-mode]').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(idx===i)));
+    document.querySelectorAll('.lobby-grid > .panel-card').forEach((card,i)=>card.classList.toggle('selected-mode',idx===i));
+  }
+  function retryConnection(){
+    setLobbyBusy(true);
+    socket.emit('rejoin_room',{},resp=>{
+      if(resp?.ok||resp?.skipped){netBusy=false;$('net-status').hidden=true;}
+      setLobbyBusy(false);
+    });
+  }
+  function resetTransient(){
+    clearBombingAnimation(false);
+    clearTimeout(strikeBannerTimeout); clearInterval(timerInterval);timerInterval=null;
+    clearInterval(rolling);rolling=null;
+    $('dice-cube').classList.remove('rolling');
+    $('strike-banner').hidden=true;
+    $('btn-submit-strike').disabled=false;
+    $('inspect').close();closeStrikeModal();
+    lastNotifiedTurnKey=null;
+    $('mistakes').open=false;
+    document.title=title;
+  }
   let clockOffsetMs = 0;
   let timerInterval = null;
 
@@ -71,6 +100,8 @@
   }
 
   function showView(viewId) {
+    if ($(viewId)?.classList.contains('active')) return;
+    window.scrollTo(0,0);
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const el = $(viewId);
     if (el) el.classList.add('active');
@@ -120,7 +151,7 @@
     document.body.appendChild(ta);
     ta.select();
     try {
-      document.execCommand('copy');
+      if (!document.execCommand('copy')) throw Error();
       showToast(successMsg);
     } catch (_) {
       showToast('請手動複製：' + text);
@@ -136,7 +167,7 @@
   function getNickname() {
     const val = $('input-nickname').value.trim();
     if (val) {
-      localStorage.setItem('twoArmies_nickname', val);
+      savePref('nickname',val);
       return val;
     }
     return '指揮官';
@@ -176,12 +207,21 @@
   }
 
   function initLobby() {
-    const savedName = localStorage.getItem('twoArmies_nickname');
+    const savedName = readPref('nickname');
     if (savedName) $('input-nickname').value = savedName;
 
     const params = new URLSearchParams(window.location.search);
     const urlRoom = params.get('room');
-    if (urlRoom) {
+    const hasInvite = urlRoom && /^\d{4}$/.test(urlRoom.trim());
+    selectMode(hasInvite ? 1 : 0);
+    document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>selectMode(+btn.dataset.mode));
+    if (readPref('sound')==='off') $('btn-sound').click();
+    for (const id of ['create-deck','ai-deck','ai-difficulty','create-timer','ai-timer','ai-army','create-army']) {
+      const el=$(id), saved=readPref(id);
+      if (saved && [...el.options].some(o=>o.value===saved)) el.value=saved;
+      el.addEventListener('change',()=>savePref(id,el.value));
+    }
+    if (hasInvite) {
       $('join-code').value = urlRoom.trim();
       showToast(`已帶入邀請房號 ${urlRoom.trim()}，請點擊「立即加入戰場」！`);
     }
@@ -208,12 +248,13 @@
     }
     if (gameState.phase === 'waiting') {
       resultModalShownForMatch = false;
+      $('modal-result').hidden = true;
+      $('modal-strike').hidden = true;
       lastNotifiedTurnKey = null;
       showView('view-waiting');
       renderWaitingRoom();
     } else if (gameState.phase === 'deployment') {
       resultModalShownForMatch = false;
-      lastNotifiedTurnKey = null;
       $('modal-result').hidden = true;
       $('modal-strike').hidden = true;
       showView('view-deployment');
@@ -225,6 +266,7 @@
   }
 
   function renderWaitingRoom() {
+    if(location.protocol==='file:') $('btn-copy-invite').hidden=true;
     $('waiting-room-code').textContent = gameState.roomCode;
     $('waiting-red-name').textContent = gameState.players.red.name || '等待加入...';
     $('waiting-green-name').textContent = gameState.players.green.name || '等待加入...';
@@ -272,7 +314,7 @@
       } else {
         diceCube.textContent = '?';
         $('dice-status-text').textContent = '本局啟用「Ⓓ 骰子部隊」規則，請先擲骰決定它的兵力（1～6 萬）！';
-        rollBtn.disabled = false;
+        rollBtn.disabled = rolling !== null;
         rollBtn.textContent = '🎲 擲出骰子！';
       }
     } else {
@@ -286,8 +328,9 @@
     }
 
     const placedCount = placedIds.size;
+    $('placement-meter').value=placedCount;
     $('deploy-progress-text').textContent = `已部署 ${placedCount} / ${myPlayer.troops.length} 支`;
-    const totalVal = myPlayer.diceRolled ? myPlayer.strength.total : '--';
+    const totalVal = (!gameState.useDice || myPlayer.diceRolled) ? myPlayer.strength.total : '--';
     $('deploy-total-strength').textContent = `總兵力 ${totalVal} 萬`;
 
     const canEdit = !myPlayer.deploymentLocked && (!gameState.useDice || myPlayer.diceRolled);
@@ -299,7 +342,7 @@
       lockBtn.textContent = '🔒 已鎖定部署，等待敵軍...';
     } else {
       lockBtn.disabled = !(canEdit && placedCount === myPlayer.troops.length);
-      lockBtn.textContent = '✅ 完成部署，準備開戰！';
+      lockBtn.textContent = placedCount===13?'鎖定部署':'還差 '+(13-placedCount)+' 支';
     }
 
     const tray = $('deploy-troop-tray');
@@ -367,11 +410,12 @@
     const isMyTurn = gameState.phase === 'battle' && gameState.turn === myArmy;
     const isFinished = gameState.phase === 'finished';
 
+    document.title=isMyTurn?'輪到你了！｜兩軍交戰':title;
     const turnKey = `${gameState.roomCode}_${gameState.turnNumber}_${gameState.turn}`;
     if (isMyTurn && lastNotifiedTurnKey !== turnKey) {
-      lastNotifiedTurnKey = turnKey;
-      window.SoundFX.turnReady();
+      lastNotifiedTurnKey=turnKey;
       scheduleSwitchToAttackBoard();
+      window.SoundFX.turnReady();
     }
 
     renderArmyHud('red', myArmy === 'red');
@@ -436,6 +480,8 @@
 
   function renderArmyHud(army, isMe) {
     const p = gameState.players[army];
+    $('hud-'+army).style.setProperty('--strength',100*p.strength.remaining/Math.max(1,p.strength.total)+'%');
+    $('hud-'+army).querySelector('.troop-bar-label').textContent='剩餘 '+p.strength.remainingCount+' 支';
     const armyLabel = army === 'red' ? '紅軍' : '綠軍';
     $(`hud-${army}-name`).textContent = p.name || armyLabel;
     $(`hud-${army}-tag`).textContent = isMe
@@ -454,7 +500,7 @@
       span.className = 'mini-troop';
       if (t.isDice) span.classList.add('is-dice');
       if (t.destroyed) span.classList.add('destroyed');
-      span.textContent = t.label;
+      span.textContent = t.isDice && t.value ? 'D' + t.value : t.label;
       span.title = t.destroyed ? `${t.value} 萬（已被殲滅）` : `${t.value} 萬（存活）`;
       container.appendChild(span);
     });
@@ -489,29 +535,30 @@
     logs.forEach((item) => {
       const div = document.createElement('div');
       div.className = `log-item ${item.type || ''}`;
-      div.innerHTML = `<span class="log-time">[${item.time}]</span><span>${escapeHtml(item.text)}</span>`;
+      div.innerHTML = `<span class="log-time">[${escapeHtml(item.time)}]</span><span>${escapeHtml(item.text)}</span>`;
       logEl.appendChild(div);
     });
   }
 
   function renderMathGrid(container, boardData, opts) {
     container.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     const corner = document.createElement('div');
     corner.className = 'grid-axis grid-corner';
-    container.appendChild(corner);
+    fragment.appendChild(corner);
 
     COLS.forEach((col) => {
       const h = document.createElement('div');
       h.className = 'grid-axis';
       h.textContent = col;
-      container.appendChild(h);
+      fragment.appendChild(h);
     });
 
     ROWS.forEach((row) => {
       const rh = document.createElement('div');
       rh.className = 'grid-axis';
       rh.textContent = row;
-      container.appendChild(rh);
+      fragment.appendChild(rh);
 
       COLS.forEach((col) => {
         const coord = `${col}${row}`;
@@ -620,21 +667,47 @@
           ansDiv.innerHTML = '答：' + window.MathEngine.renderMathHtml(cellData.answerDisplay);
           cell.appendChild(ansDiv);
         }
-        container.appendChild(cell);
+        if (!cell.classList.contains('clickable') && opts.mode !== 'deploy') {
+          cell.classList.add('inspectable');
+          cell.addEventListener('click',()=>inspectCell(coord,cellData));
+        }
+        if (cell.matches('.clickable,.inspectable')) {
+          cell.tabIndex=0;
+          cell.setAttribute('role','button');
+          cell.addEventListener('keydown', e=>{
+            if (e.key==='Enter'||e.key===' ') {
+              e.preventDefault(); cell.click();
+              if(opts.mode==='deploy') container.querySelector('[data-coord="'+coord+'"]')?.focus({preventScroll:true});
+            }
+          });
+        }
+        fragment.appendChild(cell);
       });
     });
+    container.appendChild(fragment);
   }
 
+  function inspectCell(coord,cell) {
+    $('inspect-label').textContent=coord+'　題目預覽';
+    $('inspect-question').innerHTML=window.MathEngine.renderMathHtml(cell.prompt);
+    $('inspect-answer').innerHTML=cell.answerDisplay?'解答　'+window.MathEngine.renderMathHtml(cell.answerDisplay):'等輪到你時，再選擇這一格作答。';
+    $('inspect').showModal();
+  }
+  $('close-inspect').onclick=()=>$('inspect').close();
+  $('inspect').onclick=e=>{if(e.target===$('inspect')) $('inspect').close();};
   function handleAttackCellClick(coord) {
+    if(isBombingAnimating || netBusy) return;
     if (!gameState || gameState.phase !== 'battle') return;
     if (gameState.turn !== gameState.viewerArmy) {
-      showToast('目前是敵軍回合，請稍候再發動空襲！');
+      inspectCell(coord,gameState.enemyBoard[coord]);
       return;
     }
     const cellData = gameState.enemyBoard[coord];
     if (!cellData || cellData.strike) return;
 
-    activeTargetCoord = coord;
+    $('strike-banner').hidden=true;
+    $('math-keypad-vars').hidden=gameState.enemyBoard[coord].mode==='equation';
+    activeTargetCoord=coord;
     $('strike-coord-label').textContent = coord;
     $('strike-mode-label').textContent =
       cellData.mode === 'equation'
@@ -659,15 +732,13 @@
 
     $('strike-dud-warning').hidden = !(cellData.dudCount > 0);
     $('strike-error-msg').hidden = true;
-    const varsRow = $('math-keypad-vars');
-    if (varsRow) varsRow.hidden = cellData.mode === 'equation';
     input.value = '';
     updateStrikePreview();
 
     $('modal-strike').hidden = false;
-    if (!window.matchMedia('(pointer: coarse)').matches) {
-      setTimeout(() => input.focus(), 50);
-    }
+    input.inputMode=window.matchMedia('(pointer: coarse)').matches?'none':'text';
+    $('modal-strike').querySelector('.modal-dialog').scrollTop=0;
+    if(input.inputMode!=='none') input.focus({preventScroll:true});
   }
 
   function updateStrikePreview() {
@@ -698,9 +769,10 @@
     }
 
     const reasonMap = {
-      annihilation: '全數殲滅敵方 13 支部隊！',
+      annihilation: winner === myArmy ? '敵方 13 支部隊已全數被殲滅！' : '我方 13 支部隊已全數被殲滅。',
       timeout: '時間結束，依雙方剩餘兵力判定勝負！',
-      surrender: '對手宣布投降！',
+      surrender: winner === myArmy ? '對手已投降。' : '你已宣布投降。',
+      left: '對手已離開房間。',
     };
 
     $('result-trophy').textContent = trophy;
@@ -718,16 +790,31 @@
       box.className = `stat-box ${army}`;
       box.innerHTML = `
         <h3>${army === 'red' ? '🔴 紅軍' : '🟢 綠軍'}：${escapeHtml(p.name || '')}</h3>
-        <div class="stat-row"><span>剩餘兵力</span><strong>${p.strength.remaining} 萬（${p.strength.remainingCount} 支）</strong></div>
-        <div class="stat-row"><span>空襲次數</span><strong>${st.shots} 次</strong></div>
-        <div class="stat-row"><span>數學答對率</span><strong>${acc}%（${st.correctAnswers}/${st.shots}）</strong></div>
-        <div class="stat-row"><span>啞彈次數</span><strong>${st.duds} 次</strong></div>
-        <div class="stat-row"><span>擊中敵軍部隊</span><strong>${st.hits} 支（命中率 ${hitRate}%）</strong></div>
-        <div class="stat-row"><span>累積摧毀兵力</span><strong>${st.damageDealt} 萬</strong></div>
+        <div class="stat-row"><span>剩餘兵力</span><strong>${escapeHtml(p.strength.remaining)} 萬（${escapeHtml(p.strength.remainingCount)} 支）</strong></div>
+        <div class="stat-row"><span>空襲次數</span><strong>${escapeHtml(st.shots)} 次</strong></div>
+        <div class="stat-row"><span>數學答對率</span><strong>${acc}%（${escapeHtml(st.correctAnswers)}/${escapeHtml(st.shots)}）</strong></div>
+        <div class="stat-row"><span>啞彈次數</span><strong>${escapeHtml(st.duds)} 次</strong></div>
+        <div class="stat-row"><span>擊中敵軍部隊</span><strong>${escapeHtml(st.hits)} 支（命中率 ${hitRate}%）</strong></div>
+        <div class="stat-row"><span>累積摧毀兵力</span><strong>${escapeHtml(st.damageDealt)} 萬</strong></div>
       `;
       grid.appendChild(box);
     });
 
+    const errors=Object.entries(gameState.enemyBoard).filter(([,q])=>q.dudCount>0);
+    $('mistakes').hidden=!errors.length;
+    $('mistake-title').textContent='錯題回顧 · '+errors.length+' 題';
+    const list=$('mistake-list');
+    list.replaceChildren();
+    for(const [coord,q] of errors) {
+      const div=document.createElement('div');
+      const label=document.createElement('strong');
+      label.textContent=coord+' · 答錯 '+q.dudCount+' 次'+(q.strike?'，已訂正':'');
+      const formula=document.createElement('p');
+      formula.innerHTML=window.MathEngine.renderMathHtml(q.prompt);
+      const answer=document.createElement('span');
+      answer.innerHTML='正解　'+window.MathEngine.renderMathHtml(q.answerDisplay);
+      div.append(label,formula,answer);list.appendChild(div);
+    }
     const rematchStatus = $('result-rematch-status');
     const meReady = gameState.players[myArmy].rematchReady;
     const oppReady = gameState.players[gameState.enemyArmy].rematchReady;
@@ -751,7 +838,7 @@
 
   $('btn-create-room').addEventListener('click', () => {
     const btn = $('btn-create-room');
-    btn.disabled = true;
+    setLobbyBusy(true);
     btn.textContent = '☁️ 正在建立雲端房間...';
     socket.emit(
       'create_room',
@@ -764,7 +851,7 @@
         isVsAI: false,
       },
       (resp) => {
-        btn.disabled = false;
+        setLobbyBusy(false);
         btn.textContent = '建立對戰房間';
         if (!resp || !resp.ok) {
           showToast(resp?.error || '建立房間失敗', 'error');
@@ -779,18 +866,19 @@
 
   $('btn-join-room').addEventListener('click', () => {
     const roomCode = $('join-code').value.trim();
-    if (!roomCode) {
-      showToast('請輸入房間代碼！', 'error');
+    if (!/^\d{4}$/.test(roomCode)) {
+      showToast('請輸入 4 位數房號。','error');
+      $('join-code').focus();
       return;
     }
     const btn = $('btn-join-room');
-    btn.disabled = true;
+    setLobbyBusy(true);
     btn.textContent = '📡 連線配對中...';
     socket.emit(
       'join_room',
       { roomCode, name: getNickname() },
       (resp) => {
-        btn.disabled = false;
+        setLobbyBusy(false);
         btn.textContent = '立即加入戰場';
         if (!resp || !resp.ok) {
           showToast(resp?.error || '加入房間失敗', 'error');
@@ -803,6 +891,9 @@
     );
   });
 
+  $('join-code').addEventListener('input', e=>{
+    e.target.value=e.target.value.normalize('NFKC').replace(/\D/g,'').slice(0,4);
+  });
   $('join-code').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btn-join-room').click();
   });
@@ -834,6 +925,7 @@
 
   $('btn-copy-invite').addEventListener('click', () => {
     if (!gameState) return;
+    if(location.protocol==='file:') return copyToClipboard(gameState.roomCode,'已複製房號，請對方在自己的遊戲頁輸入。');
     copyToClipboard(getInviteUrl(gameState.roomCode), '已複製對戰邀請連結！快傳給同學吧！');
   });
   $('btn-copy-code').addEventListener('click', () => {
@@ -842,22 +934,26 @@
   });
   $('btn-copy-top').addEventListener('click', () => {
     if (!gameState) return;
+    if(location.protocol==='file:') return copyToClipboard(gameState.roomCode,'已複製房號，請對方在自己的遊戲頁輸入。');
     copyToClipboard(getInviteUrl(gameState.roomCode), '已複製對戰邀請連結！');
   });
 
   $('btn-roll-dice').addEventListener('click', () => {
+    if (rolling !== null || gameState?.phase!=='deployment') return;
+    $('btn-roll-dice').disabled=true;
     const cube = $('dice-cube');
     cube.classList.add('rolling');
     window.SoundFX.dice();
     let ticks = 0;
-    const spin = setInterval(() => {
+    rolling = setInterval(() => {
       cube.textContent = Math.floor(Math.random() * 6) + 1;
       ticks++;
       if (ticks >= 8) {
-        clearInterval(spin);
+        clearInterval(rolling); rolling=null;
         socket.emit('roll_dice', {}, (resp) => {
           cube.classList.remove('rolling');
           if (!resp || !resp.ok) {
+            $('btn-roll-dice').disabled=false;
             showToast(resp?.error || '擲骰失敗', 'error');
           } else {
             showToast(`🎲 你擲出了 ${resp.value} 萬兵力的 Ⓓ 部隊！`);
@@ -871,7 +967,11 @@
     if (!gameState) return;
     const myPlayer = gameState.players[gameState.viewerArmy];
     if (myPlayer.deploymentLocked) return;
-    const shuffled = [...ALL_COORDS].sort(() => Math.random() - 0.5);
+    const shuffled=[...ALL_COORDS];
+    for(let i=shuffled.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+    }
     localPlacements = {};
     myPlayer.troops.forEach((t, idx) => {
       localPlacements[shuffled[idx]] = t.id;
@@ -889,13 +989,14 @@
   });
 
   $('btn-lock-deploy').addEventListener('click', () => {
+    $('btn-lock-deploy').disabled=true;
     socket.emit('lock_deployment', { placements: localPlacements }, (resp) => {
       if (!resp || !resp.ok) {
+        if(gameState?.phase==='deployment') renderDeployment();
         showToast(resp?.error || '部署鎖定失敗', 'error');
         return;
       }
-      window.SoundFX.turnReady();
-      showToast('✅ 部隊部署已鎖定！');
+      if(gameState?.phase==='deployment') showToast('已鎖定部署，等待對手。');
     });
   });
 
@@ -942,6 +1043,8 @@
       }
     } else if (btn.dataset.insert !== undefined) {
       const ins = btn.dataset.insert;
+      const replaced = isFocused ? input.selectionEnd-input.selectionStart : 0;
+      if(input.value.length-replaced+ins.length>input.maxLength) return;
       if (isFocused) {
         const start = input.selectionStart ?? input.value.length;
         const end = input.selectionEnd ?? input.value.length;
@@ -965,7 +1068,7 @@
 
   $('strike-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!activeTargetCoord) return;
+    if (!activeTargetCoord || isBombingAnimating || $('btn-submit-strike').disabled || netBusy) return;
     const answer = $('strike-answer-input').value.trim();
     if (!answer) {
       $('strike-error-msg').textContent = '請先輸入你的計算結果再發射！';
@@ -1022,17 +1125,18 @@
   });
 
   function leaveToLobby() {
-    clearBombingAnimation(false);
+    resetTransient();
+    netBusy=false; $('net-status').hidden=true;
+    setLobbyBusy(false);
     socket.emit('leave_room');
     gameState = null;
     localPlacements = {};
     selectedTroopId = null;
-    lastNotifiedTurnKey = null;
     $('modal-result').hidden = true;
     $('modal-strike').hidden = true;
     if (window.location.search) {
       const cleanUrl = window.location.href.split('?')[0];
-      window.history.replaceState({}, '', cleanUrl);
+      try { window.history.replaceState({}, '', cleanUrl); } catch {}
     }
     renderState();
   }
@@ -1054,8 +1158,10 @@
   $('btn-ok-rules').addEventListener('click', () => ($('modal-rules').hidden = true));
   $('btn-sound').addEventListener('click', () => {
     const on = window.SoundFX.toggle();
+    if(on) window.SoundFX.place();
+    savePref('sound',on?'on':'off');
+    $('btn-sound').setAttribute('aria-pressed',String(on));
     $('btn-sound').textContent = on ? '🔊 音效開' : '🔇 音效關';
-    if (on) window.SoundFX.place();
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1078,10 +1184,10 @@
   function applyIncomingGameState(state) {
     const prevPhase = gameState?.phase;
     gameState = state;
-    if (state.serverNow) {
-      clockOffsetMs = state.serverNow - Date.now();
-    }
+    if(state.phase!=='battle'||state.turn!==state.viewerArmy) closeStrikeModal();
+    if(state.phase==='finished') $('inspect').close();
     if (prevPhase !== 'deployment' && state.phase === 'deployment') {
+      resetTransient();
       localPlacements = { ...state.myPlacements };
       selectedTroopId = null;
     }
@@ -1102,7 +1208,7 @@
     bombingTimers.forEach((id) => clearTimeout(id));
     bombingTimers = [];
     cancelAutoSwitchTab();
-    bombingImpactHoldUntil = 0;
+    bombingImpactHoldUntil=0;
     isBombingAnimating = false;
     deferResultModal = false;
 
@@ -1223,10 +1329,10 @@
     ensureBoardVisibleForStrike(isMeAttacker);
 
     const findTargetCell = () =>
-      document.querySelector(`#${gridId} .grid-cell[data-coord="${outcome.coord}"]`);
+      document.querySelector(`#${gridId} .grid-cell[data-coord="${CSS.escape(outcome.coord)}"]`);
 
     const initialCell = findTargetCell();
-    if (!layer || !initialCell) {
+    if (!layer || !initialCell || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (outcome.type === 'hit') window.SoundFX.hit();
       else if (outcome.type === 'miss') window.SoundFX.miss();
       else window.SoundFX.dud();
@@ -1262,7 +1368,7 @@
     reticle.className = `vfx-reticle army-${outcome.attackerArmy}`;
     reticle.style.left = `${tx}px`;
     reticle.style.top = `${ty}px`;
-    reticle.innerHTML = `<div class="vfx-reticle-ring"></div><div class="vfx-reticle-label">🎯 鎖定 ${outcome.coord}</div>`;
+    reticle.innerHTML = `<div class="vfx-reticle-ring"></div><div class="vfx-reticle-label">🎯 鎖定 ${escapeHtml(outcome.coord)}</div>`;
     layer.appendChild(reticle);
 
     const shadow = document.createElement('div');
@@ -1325,9 +1431,7 @@
       pendingGameState = null;
       pendingGameOver = null;
 
-      if (!isMeAttacker && !bufferedGameOver) {
-        bombingImpactHoldUntil = Date.now() + 1250;
-      }
+      if (!isMeAttacker && !bufferedGameOver) bombingImpactHoldUntil = Date.now()+1250;
       if (bufferedGameOver) deferResultModal = true;
       if (bufferedState) applyIncomingGameState(bufferedState);
 
@@ -1462,7 +1566,12 @@
   }
 
   // Incoming Events
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && isBombingAnimating) clearBombingAnimation(true);
+  });
   socket.on('game_state', (state) => {
+    if (state.serverNow) clockOffsetMs=state.serverNow-Date.now();
+    if (state.matchId!==gameState?.matchId) resetTransient();
     if (isBombingAnimating && state.phase !== 'deployment' && state.phase !== 'waiting') {
       pendingGameState = state;
       return;
@@ -1471,7 +1580,7 @@
   });
 
   socket.on('strike_result', (outcome) => {
-    if (!gameState) return;
+    if (!gameState || !ALL_COORDS.includes(outcome?.coord) || !['hit','miss','dud'].includes(outcome.type)) return;
     playBombingSequence(outcome);
   });
 
@@ -1491,8 +1600,36 @@
   });
 
   socket.on('p2p_host_closed', () => {
-    showToast('⚠️ 房主已關閉房間連線，請返回大廳重新開局。', 'error');
+    leaveToLobby();
+    showToast('房主已關閉房間，已回到大廳。', 'error');
   });
 
+  socket.on('p2p_status', ({status,message})=>{
+    netBusy=status==='reconnecting'||status==='failed';
+    $('net-status').hidden=!netBusy;
+    $('net-text').textContent=message||'連線中斷，正在重連…';
+    $('net-retry').hidden=status!=='failed';
+    if(netBusy){closeStrikeModal();$('inspect').close();}
+    else if(status==='connected') showToast(message||'已連線');
+    setLobbyBusy(false);
+  });
+  $('net-retry').onclick=retryConnection;
+  $('net-leave').onclick=leaveToLobby;
+  const toggleLabels=()=>{
+    const on=document.body.classList.contains('show-formulas');
+    document.querySelectorAll('.formula-toggle').forEach(btn=>{
+      btn.textContent=on?'精簡棋盤':'顯示題目';
+      btn.setAttribute('aria-pressed',String(on));
+    });
+  };
+  document.body.classList.toggle('show-formulas',readPref('formulas')==='yes');
+  document.querySelectorAll('.board-card-header').forEach(header=>{
+    const btn=document.createElement('button');
+    btn.className='btn btn-ghost btn-sm formula-toggle';
+    btn.onclick=()=>{savePref('formulas',document.body.classList.toggle('show-formulas')?'yes':'no');toggleLabels();};
+    header.appendChild(btn);
+  });
+  toggleLabels();
   initLobby();
+  retryConnection();
 })();

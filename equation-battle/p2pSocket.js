@@ -33,8 +33,50 @@
     let peer = null;
     let guestConn = null; // on host: connection to guest
     let hostConn = null; // on guest: connection to host
-    let pendingGuestAcks = new Map(); // reqId -> cb
+    const pendingGuestAcks = new Map(); // reqId -> {callback,expires}
     let nextReqId = 1;
+    const snapshotKey = 'twoArmies_v2:' + (root.location?.pathname || '/');
+    const RECONNECT_MS = 60000;
+    const SKIP_MS = 15000;
+    const HEARTBEAT_MS = 3000;
+    const SILENT_MS = 15000;
+    let session = null;
+    let heartbeat = null;
+    let lastContact = 0;
+    let lastPing = 0;
+    let nextDial = 0;
+    let dialDeadline = 0;
+    let retryUntil = 0;
+    let retries = 0;
+    let startup = null;
+    let guestTurn = null;
+
+    function uniqueId() {
+      const bytes = new Uint8Array(16);
+      root.crypto.getRandomValues(bytes);
+      return Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+    }
+
+    // The host tab owns the full match. Guests keep only their room credentials.
+    function saveSession() {
+      if (!session || !myArmy) return;
+      try {
+        const snapshot = { ...session, role, army: myArmy, saved: Date.now() };
+        if (room) snapshot.room = { ...room, timerHandle: null, aiTimerHandle: null };
+        root.sessionStorage.setItem(snapshotKey, JSON.stringify(snapshot));
+      } catch (_) { /* Some private browsing modes disable sessionStorage. */ }
+    }
+
+    function readSession() {
+      try {
+        const info = JSON.parse(root.sessionStorage.getItem(snapshotKey));
+        if (!info || Date.now() - info.saved > 86400000 || !/^\d{4}$/.test(info.code)) return null;
+        if (!['guest','host','local_ai'].includes(info.role) ||
+            !['red','green'].includes(info.army) || !info.token) return null;
+        if (info.role !== 'guest' && (!info.room?.armies || info.room.code !== info.code)) return null;
+        return info;
+      } catch (_) { return null; }
+    }
 
     function triggerLocal(event, data) {
       const fns = listeners.get(event) || [];
@@ -173,6 +215,7 @@
 
       return {
         roomCode: r.code,
+        matchId: r.matchId,
         phase: r.phase,
         deckMeta: r.deckMeta,
         timeLimitSec: r.timeLimitSec,
@@ -213,7 +256,7 @@
             rematchReady: r.armies.green.rematchReady,
           },
         },
-        myPlacements: myState.placements,
+        myPlacements: { ...myState.placements },
         myBoard,
         enemyBoard,
         logs: r.logs.slice(-40),
@@ -222,12 +265,13 @@
 
     function broadcastState() {
       if (!room) return;
+      saveSession();
       // To local host/solo player
       triggerLocal('game_state', buildClientState(room, myArmy));
       // To remote guest over WebRTC
       if (guestConn && guestConn.open) {
         const guestArmy = getOtherArmy(myArmy);
-        guestConn.send({
+        sendPacket(guestConn, {
           kind: 'event',
           event: 'game_state',
           data: buildClientState(room, guestArmy),
@@ -238,7 +282,7 @@
     function broadcastEvent(event, data) {
       triggerLocal(event, data);
       if (guestConn && guestConn.open) {
-        guestConn.send({ kind: 'event', event, data });
+        sendPacket(guestConn, { kind: 'event', event, data });
       }
     }
 
@@ -280,7 +324,11 @@
         const dTroop = state.troops.find((t) => t.isDice);
         if (dTroop) dTroop.value = val;
       }
-      const shuffled = [...ALL_COORDS].sort(() => Math.random() - 0.5);
+      const shuffled = [...ALL_COORDS];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
       state.placements = {};
       state.troops.forEach((t, idx) => {
         state.placements[shuffled[idx]] = t.id;
@@ -293,24 +341,15 @@
       room.turn = 'red';
       room.turnNumber = 1;
       room.battleStartedAt = Date.now();
-      if (room.timeLimitSec > 0) {
-        room.endsAt = room.battleStartedAt + room.timeLimitSec * 1000;
-        room.timerHandle = setInterval(() => {
-          if (!room || room.phase !== 'battle') {
-            clearTimers();
-            return;
-          }
-          if (Date.now() >= room.endsAt) {
-            finishByTimeout();
-          }
-        }, 500);
-      }
+      if (room.timeLimitSec > 0) room.endsAt = room.battleStartedAt + room.timeLimitSec * 1000;
+      if (role === 'host' && !room.armies[getOtherArmy(myArmy)].connected) room.skipAt = Date.now() + SKIP_MS;
       addLog('雙方部署完成，兩軍交戰正式開打！由紅軍率先發動空襲！', 'system');
       broadcastState();
       maybeScheduleAITurn();
     }
 
     function finishGame(winner, reason, message) {
+      if (!room || room.phase === 'finished') return;
       clearTimers();
       room.phase = 'finished';
       room.winner = winner;
@@ -336,7 +375,7 @@
     }
 
     function maybeScheduleAITurn() {
-      if (!room || room.phase !== 'battle' || !room.isVsAI) return;
+      if (!room || room.phase !== 'battle' || !room.isVsAI || room.aiTimerHandle != null) return;
       const current = room.armies[room.turn];
       if (!current.isAI) return;
 
@@ -345,8 +384,10 @@
           ? 1300 + Math.random() * 900
           : 1600 + Math.random() * 1100;
 
+      const match = room.matchId;
       room.aiTimerHandle = setTimeout(() => {
-        if (!room || room.phase !== 'battle') return;
+        if (!room || room.matchId !== match || room.phase !== 'battle') return;
+        room.aiTimerHandle = null;
         if (!room.armies[room.turn].isAI) return;
         executeAITurn(room.turn);
       }, delay);
@@ -366,17 +407,15 @@
       const accMap = { easy: 0.65, normal: 0.82, hard: 0.94 };
       const accuracy = accMap[room.aiDifficulty] || 0.82;
       const isCorrect = Math.random() < accuracy;
-      const q = room.boards[enemyArmy][targetCoord];
-      handleActionAsHost(aiArmy, 'launch_airstrike', {
-        coord: targetCoord,
-        answer: isCorrect ? q.answer : '999999',
-      });
+      handleActionAsHost(aiArmy, 'launch_airstrike', { coord: targetCoord }, isCorrect);
     }
 
     function resetForRematch() {
       clearTimers();
       const match = QB.createMatchBoards(room.deckId);
       room.boards = { red: match.red, green: match.green };
+      room.matchId = uniqueId();
+      room.skipAt = 0;
       room.phase = 'deployment';
       room.turn = 'red';
       room.turnNumber = 1;
@@ -403,8 +442,13 @@
     }
 
     // Core action dispatcher executed on Host (or Local AI)
-    function handleActionAsHost(actorArmy, event, payload = {}) {
+    function handleActionAsHost(actorArmy, event, payload = {}, aiCorrect) {
       if (!room) return { ok: false, error: '房間不存在' };
+      if (room.phase === 'battle' && room.endsAt && Date.now() >= room.endsAt) {
+        finishByTimeout();
+        return { ok: false, error: '對戰時間已到' };
+      }
+      if (!payload || typeof payload !== 'object') return { ok: false, error: '資料格式錯誤' };
 
       if (event === 'roll_dice') {
         if (room.phase !== 'deployment') return { ok: false, error: '目前無法擲骰' };
@@ -458,7 +502,8 @@
         if (room.phase !== 'battle') return { ok: false, error: '目前尚未進入對戰階段' };
         if (room.turn !== actorArmy) return { ok: false, error: '現在還不是你的回合' };
         const coord = String(payload.coord || '').trim().toUpperCase();
-        const rawAnswer = String(payload.answer || '');
+        const rawAnswer = String(payload.answer ?? '');
+        if (rawAnswer.length > 150) return { ok:false, formatError:true, error:'答案太長，請簡化後再試' };
         if (!ALL_COORDS.includes(coord)) return { ok: false, error: '無效的攻擊坐標' };
 
         const defenderArmy = getOtherArmy(actorArmy);
@@ -470,7 +515,9 @@
         }
 
         const problem = room.boards[defenderArmy][coord];
-        const evalRes = MathEngine.checkAnswer(rawAnswer, problem);
+        const evalRes = attackerState.isAI
+          ? { validFormat: true, correct: aiCorrect === true }
+          : MathEngine.checkAnswer(rawAnswer, problem);
         if (!evalRes.validFormat) {
           return { ok: false, formatError: true, error: evalRes.message };
         }
@@ -543,6 +590,7 @@
 
         room.turn = defenderArmy;
         room.turnNumber++;
+        if (!defenderState.connected) room.skipAt = Date.now() + SKIP_MS;
         broadcastState();
         maybeScheduleAITurn();
         return { ok: true, outcome };
@@ -572,6 +620,10 @@
 
       if (event === 'request_rematch') {
         if (room.phase !== 'finished') return { ok: false };
+        if (role === 'host' && !room.guestToken) {
+          waitForReplacement();
+          return {ok:true};
+        }
         room.armies[actorArmy].rematchReady = true;
         if (room.isVsAI || (room.armies.red.rematchReady && room.armies.green.rematchReady)) {
           resetForRematch();
@@ -585,127 +637,355 @@
       return { ok: false, error: '未知指令' };
     }
 
-    function cleanupNetworking() {
-      clearTimers();
-      if (guestConn) {
-        try { guestConn.close(); } catch (_) {}
-        guestConn = null;
-      }
-      if (hostConn) {
-        try { hostConn.close(); } catch (_) {}
-        hostConn = null;
-      }
-      if (peer) {
-        try { peer.destroy(); } catch (_) {}
-        peer = null;
-      }
-      pendingGuestAcks.clear();
-      room = null;
-      role = null;
-      myArmy = null;
+    function notify(status, message) {
+      triggerLocal('p2p_status', { status, message });
     }
 
-    function openHostPeer(code, onReady, onFail, retriesLeft = 3) {
-      if (typeof root.Peer !== 'function') {
-        onFail('無法載入 PeerJS 雲端配對模組，請確認網路連線（單人 AI 模式可離線遊玩）。');
+    function sendPacket(conn, packet) {
+      if (!conn?.open) return false;
+      try { conn.send(packet); return true; }
+      catch (_) { return false; }
+    }
+
+    function releaseRequests(error) {
+      const pending = Array.from(pendingGuestAcks.values());
+      pendingGuestAcks.clear();
+      for (const {callback} of pending) callback({ok:false,error});
+    }
+
+    function dropPeer() {
+      const p = peer, conns = [hostConn, guestConn];
+      peer = hostConn = guestConn = null;
+      dialDeadline = 0;
+      for (const conn of conns) {
+        try { conn?.close({flush:true}); } catch (_) {}
+      }
+      try { p?.destroy(); } catch (_) {}
+    }
+
+    function cleanupNetworking(forget = true, announce = false) {
+      if (announce) {
+        if (role === 'guest') sendPacket(hostConn, { kind:'leave' });
+        if (role === 'host') sendPacket(guestConn, { kind:'host_closed' });
+      }
+      clearTimers();
+      clearInterval(heartbeat);
+      heartbeat = null;
+      dropPeer();
+      const before = startup;
+      startup = session = room = myArmy = role = guestTurn = null;
+      lastPing = lastContact = retries = retryUntil = nextDial = 0;
+      if (forget) {
+        try { root.sessionStorage.removeItem(snapshotKey); } catch (_) {}
+      }
+      releaseRequests('已離開對戰');
+      if (before) before({ ok:false,cancelled:true,error:'連線已取消' });
+    }
+
+    function completeStartup() {
+      const resumed = retryUntil > 0;
+      dialDeadline = retryUntil = nextDial = retries = 0;
+      lastContact = lastPing = Date.now();
+      saveSession();
+      const cb = startup;
+      startup = null;
+      if (cb) cb({ ok:true,roomCode:session.code,army:myArmy,token:session.token });
+      if (resumed) notify('connected', '已重新連線，對戰進度已同步。');
+    }
+
+    function failConnection(message) {
+      const cb = startup;
+      const retry = retryUntil > 0;
+      startup = null;
+      cleanupNetworking(!retry);
+      if (retry) notify('failed', message);
+      if (cb) cb({ok:false,error:message});
+    }
+
+    function scheduleRetry() {
+      if (!retryUntil) {
+        retryUntil = Date.now() + RECONNECT_MS;
+        notify('reconnecting', role === 'guest' ? '與房主的連線中斷，正在自動重連…' : '正在重新連接配對服務…');
+      }
+      nextDial = Date.now() + Math.min(5000, 750 * (1 + retries++));
+    }
+
+    function waitForReplacement() {
+      // A new guest must never inherit a previous player's placement or board.
+      clearTimers();
+      const match = QB.createMatchBoards(room.deckId);
+      const name = room.armies[myArmy].name;
+      room.armies = {red:createArmyState(room.useDice),green:createArmyState(room.useDice)};
+      Object.assign(room.armies[myArmy], {name,connected:true});
+      Object.assign(room,{
+        matchId:uniqueId(), boards:{red:match.red,green:match.green},
+        phase:'waiting',winner:null,winReason:null,battleStartedAt:null,endsAt:null,
+        turn:'red',turnNumber:1,logs:[],skipAt:0,guestToken:null,
+      });
+      addLog('等待新玩家加入。','system');
+      broadcastState();
+    }
+
+    function guestGone(explicit = false) {
+      if (!room || role !== 'host') return;
+      const conn = guestConn;
+      guestConn = null;
+      try { conn?.close(); } catch (_) {}
+      const army = getOtherArmy(myArmy);
+      const state = room.armies[army];
+      if (!state.connected) return;
+      state.connected = false;
+      if (explicit) {
+        room.guestToken = null;
+        if (room.phase === 'battle') {
+          finishGame(myArmy, 'left', '對手已離開，對戰結束。');
+          return;
+        }
+        if (room.phase === 'deployment') return waitForReplacement();
+        state.rematchReady = false;
+        addLog('對手已離開，按再戰可邀請新玩家。', 'system');
+      } else {
+        room.skipAt = Date.now() + SKIP_MS;
+        addLog('對手斷線，保留座位等待重連。', 'system');
+      }
+      broadcastState();
+    }
+
+    // Only the admitted channel is allowed to drive the second army. The short
+    // room code alone cannot reclaim an occupied seat after a network failure.
+    function acceptGuest(p, conn) {
+      const active = () => peer === p && role === 'host' && room && conn === guestConn;
+      const close = () => { if (active()) guestGone(); };
+      conn.on('error', close);
+      conn.on('close', close);
+      conn.on('data', msg => {
+        if (!msg || p !== peer || role !== 'host' || !room) return;
+        // A reliable channel may already be closing when its last frame arrives.
+        if (msg.kind === 'leave' && active()) return guestGone(true);
+        if (!conn.open) return;
+        const army = getOtherArmy(myArmy);
+        if (msg.kind === 'join') {
+          const reject = error => sendPacket(conn,{ kind:'join_ack',ok:false,error });
+          if (typeof msg.token !== 'string' || !/^[a-f0-9]{32}$/.test(msg.token)) return reject('請重新整理網頁後加入。');
+          if (room.guestToken && room.guestToken !== msg.token) return reject('房間已滿，原座位保留給斷線玩家。');
+          if (!room.guestToken && (msg.resume || room.phase !== 'waiting')) return reject('原房間已結束。');
+          const old = guestConn;
+          guestConn = conn;
+          if (old && old !== conn) { try { old.close(); } catch (_) {} }
+          const st = room.armies[army];
+          if (!room.guestToken) {
+            room.guestToken = msg.token;
+            st.name = String(msg.name || '').trim().slice(0,14) || '挑戰者';
+            room.phase = 'deployment';
+            addLog(st.name + ' 加入了' + (army === 'red' ? '紅軍' : '綠軍') + '陣營！請雙方開始部署部隊。','system');
+          } else if (!st.connected) {
+            addLog('對手已重新連線。','system');
+          }
+          room.skipAt = 0;
+          st.connected = true;
+          lastContact = lastPing = Date.now();
+          sendPacket(conn,{ kind:'join_ack',ok:true,roomCode:room.code,army });
+          broadcastState();
+          return;
+        }
+        if (!active()) return;
+        lastContact = Date.now();
+        if (msg.kind === 'ping') return sendPacket(conn,{kind:'pong'});
+        if (msg.kind !== 'action' || !Number.isSafeInteger(msg.reqId)) return;
+        let resp = {ok:false,error:'回合已變更，請依目前畫面操作。'};
+        if (msg.matchId === room.matchId &&
+            (msg.event !== 'launch_airstrike' || msg.turnNumber === room.turnNumber)) {
+          try { resp = handleActionAsHost(army,msg.event,msg.payload); }
+          catch (_) { resp = {ok:false,error:'請確認輸入內容。'}; }
+        }
+        sendPacket(conn,{kind:'ack',reqId:msg.reqId,resp});
+      });
+    }
+
+    function dialFailed(p, detail) {
+      if (peer !== p || !session) return;
+      // PeerJS signalling loss doesn't interrupt an already-open data channel.
+      if (!dialDeadline && (guestConn?.open || hostConn?.open)) return;
+      if (role === 'host' && guestConn) guestGone();
+      dropPeer();
+      if (role === 'host' && startup && !retryUntil && detail === 'unavailable-id' && retries++ < 3) {
+        session.code = room.code = generateRoomCode();
+        nextDial = Date.now();
         return;
       }
-      const p = new root.Peer(`${PEER_PREFIX}${code}`, PEER_OPTIONS);
-      let settled = false;
+      if (startup && !retryUntil) {
+        return failConnection(detail === 'peer-unavailable' ? '找不到房間，請確認房號與房主的連線。' :
+          '無法建立連線，請檢查網路後再試。電腦對戰可離線遊玩。');
+      }
+      scheduleRetry();
+      releaseRequests('連線中斷，重連後請確認目前回合。');
+    }
 
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          try { p.destroy(); } catch (_) {}
-          onFail('連線配對伺服器逾時，請稍後再試！');
+    function connectToHost(p) {
+      let conn;
+      try { conn = p.connect(PEER_PREFIX + session.code, {reliable:true}); } catch (_) {}
+      if (!conn) return dialFailed(p,'network');
+      hostConn = conn;
+      const active = () => p === peer && hostConn === conn;
+      const close = () => {
+        if (!active()) return;
+        hostConn = null;
+        dialFailed(p,'network');
+      };
+      conn.on('open', () => {
+        if (active() && !sendPacket(conn, { kind:'join',name:session.name,token:session.token,resume:!!myArmy })) close();
+      });
+      conn.on('error', close);
+      conn.on('close', close);
+      conn.on('data', msg => {
+        if (!active() || !msg) return;
+        lastContact = Date.now();
+        if (msg.kind === 'join_ack' && dialDeadline) {
+          if (!msg.ok || session.code !== msg.roomCode || !['red','green'].includes(msg.army)) {
+            return failConnection(msg.error || '房間驗證失敗。');
+          }
+          myArmy = msg.army;
+          completeStartup();
+          return;
         }
-      }, 10000);
+        if (dialDeadline || !myArmy) return;
+        if (msg.kind === 'ping') return sendPacket(conn,{kind:'pong'});
+        if (msg.kind === 'host_closed') {
+          cleanupNetworking();
+          triggerLocal('p2p_host_closed',{});
+        } else if (msg.kind === 'ack') {
+          const req = pendingGuestAcks.get(msg.reqId);
+          if (req) {
+            pendingGuestAcks.delete(msg.reqId);
+            req.callback(msg.resp);
+          }
+        } else if (msg.kind === 'event' && ['game_state','game_over','emote_received','strike_result'].includes(msg.event)) {
+          if (msg.event === 'game_state') {
+            if (!msg.data || msg.data.roomCode !== session.code || msg.data.viewerArmy !== myArmy) return;
+            guestTurn = {matchId:msg.data.matchId,turnNumber:msg.data.turnNumber};
+          }
+          triggerLocal(msg.event,msg.data);
+        }
+      });
+    }
 
+    function dial() {
+      if (!session || peer || role === 'local_ai') return;
+      nextDial = 0;
+      if (typeof root.Peer !== 'function') return failConnection('無法載入配對模組，請檢查網路或使用電腦對戰。');
+      let p;
+      try {
+        p = role === 'host' ? new root.Peer(PEER_PREFIX + session.code, PEER_OPTIONS) : new root.Peer(PEER_OPTIONS);
+      } catch (_) { return failConnection('無法啟動連線，請確認瀏覽器支援 WebRTC。'); }
+      peer = p;
+      dialDeadline = Date.now() + 12000;
       p.on('open', () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        peer = p;
-        onReady(code);
-      });
-
-      p.on('error', (err) => {
-        if (!settled) {
-          clearTimeout(timer);
-          if (err && err.type === 'unavailable-id' && retriesLeft > 0) {
-            settled = true;
-            try { p.destroy(); } catch (_) {}
-            openHostPeer(generateRoomCode(), onReady, onFail, retriesLeft - 1);
-            return;
-          }
-          settled = true;
-          try { p.destroy(); } catch (_) {}
-          onFail(`建立雲端房間失敗（${err?.type || 'network'}），請檢查網路後重試！`);
+        if (p !== peer || !dialDeadline) return;
+        if (role === 'host') {
+          completeStartup();
+          broadcastState();
+        } else if (!hostConn) {
+          connectToHost(p);
         }
       });
-
-      p.on('connection', (conn) => {
-        conn.on('data', (msg) => {
-          if (!msg || !room) return;
-          if (msg.kind === 'join') {
-            const guestArmy = getOtherArmy(myArmy);
-            if (guestConn && guestConn.open && guestConn !== conn) {
-              conn.send({ kind: 'join_ack', ok: false, error: '房間人數已滿！' });
-              return;
-            }
-            guestConn = conn;
-            const gState = room.armies[guestArmy];
-            gState.name = String(msg.name || '').trim().slice(0, 14) || '挑戰者';
-            gState.connected = true;
-            if (room.phase === 'waiting') {
-              room.phase = 'deployment';
-              addLog(
-                `${gState.name} 加入了${guestArmy === 'red' ? '紅軍' : '綠軍'}陣營！請雙方開始部署部隊。`,
-                'system'
-              );
-            }
-            conn.send({ kind: 'join_ack', ok: true, roomCode: room.code, army: guestArmy });
-            broadcastState();
-          } else if (msg.kind === 'action') {
-            const guestArmy = getOtherArmy(myArmy);
-            const res = handleActionAsHost(guestArmy, msg.event, msg.payload);
-            if (msg.reqId) {
-              conn.send({ kind: 'ack', reqId: msg.reqId, resp: res });
-            }
-          }
-        });
-
-        conn.on('close', () => {
-          if (guestConn === conn && room) {
-            const guestArmy = getOtherArmy(myArmy);
-            room.armies[guestArmy].connected = false;
-            broadcastState();
-          }
-        });
+      p.on('connection', conn => {
+        if (peer !== p || role !== 'host') { try {conn.close();} catch (_) {} return; }
+        acceptGuest(p,conn);
       });
+      p.on('error', err => {
+        if (peer !== p || (role === 'host' && !dialDeadline && p.open)) return;
+        dialFailed(p, err?.type);
+      });
+      p.on('disconnected', () => dialFailed(p, 'network'));
+      p.on('close', () => dialFailed(p, 'network'));
+    }
+
+    function checkProgress() {
+      const now = Date.now();
+      if (!startup && room?.phase === 'battle') {
+        if (room.endsAt && now >= room.endsAt) finishByTimeout();
+        else if (role === 'host' && room.turn !== myArmy && !room.armies[room.turn].connected &&
+                 room.skipAt && now >= room.skipAt && root.navigator?.onLine !== false) {
+          addLog('對手離線未作答，本回合由下一位玩家接手。','system');
+          room.skipAt = 0;
+          room.turn = myArmy;
+          room.turnNumber++;
+          broadcastState();
+        }
+      }
+      if (!session || role === 'local_ai') return;
+      if (retryUntil && now >= retryUntil) {
+        return failConnection(role === 'guest'
+          ? '無法重新連上房主。若房主已關閉分頁，請回大廳另開新房。'
+          : '配對服務仍無法連線，請檢查網路後重試。');
+      }
+      if (nextDial && now >= nextDial) return dial();
+      if (dialDeadline && now >= dialDeadline) return dialFailed(peer, 'timeout');
+      if (dialDeadline || !peer) return;
+      const conn = role === 'host' ? guestConn : hostConn;
+      if (conn) {
+        if (!conn.open || now - lastContact >= SILENT_MS ||
+            (now - lastPing >= HEARTBEAT_MS && !sendPacket(conn,{kind:'ping'}))) {
+          if (role === 'host') guestGone();
+          else { hostConn = null; dialFailed(peer, 'network'); }
+          return;
+        }
+        if (now - lastPing >= HEARTBEAT_MS) lastPing = now;
+      } else if (peer.disconnected || peer.destroyed) {
+        return dialFailed(peer, 'network');
+      }
+      for (const [id, req] of pendingGuestAcks) {
+        if (now >= req.expires) {
+          pendingGuestAcks.delete(id);
+          req.callback({ok:false,error:'尚未收到回應，請確認目前回合後再試。'});
+        }
+      }
+    }
+
+    function restore(cb) {
+      const info = readSession();
+      const urlRoom = new URLSearchParams(root.location?.search || '').get('room');
+      if (!info || (urlRoom && urlRoom.trim() !== info.code)) return cb({ok:false,skipped:true});
+      cleanupNetworking(false);
+      role = info.role;
+      myArmy = info.army;
+      session = {code:info.code,token:info.token,name:info.name};
+      room = info.room || null;
+      startup = cb;
+      heartbeat = setInterval(checkProgress,500);
+      if (role === 'local_ai') {
+        completeStartup();
+        if (room?.phase === 'battle' && room.endsAt && Date.now() >= room.endsAt) finishByTimeout();
+        else {broadcastState();maybeScheduleAITurn();}
+        return;
+      }
+      if (role === 'host') {
+        room.armies[getOtherArmy(myArmy)].connected = false;
+        room.skipAt = Date.now() + SKIP_MS;
+      }
+      retryUntil = Date.now() + RECONNECT_MS;
+      notify('reconnecting', '正在重新連接房間 ' + info.code + '…');
+      dial();
     }
 
     function emit(event, payload = {}, cb = () => {}) {
       if (event === 'leave_room') {
-        cleanupNetworking();
-        return;
+        cleanupNetworking(true,true);
+        return cb({ok:true});
       }
 
-      if (event === 'rejoin_room') {
-        // Static P2P rooms live in host's tab memory
-        return cb({ ok: false, error: '靜態連線房無法重連舊工作階段' });
-      }
+      if (event === 'rejoin_room') return restore(cb);
 
       if (event === 'create_room') {
-        cleanupNetworking();
+        cleanupNetworking(true,true);
         const name = String(payload.name || '').trim().slice(0, 14) || '指揮官';
         const deckId = payload.deckId || 'eq_lv1_addsub';
         const match = QB.createMatchBoards(deckId);
-        const timeLimitSec = Number(payload.timeLimitSec) || 0;
+        const timeLimitSec = Math.max(0,Math.floor(Number(payload.timeLimitSec) || 0));
         const effectiveUseDice =
           typeof payload.useDice === 'boolean' ? payload.useDice : match.meta.defaultUseDice;
         const isVsAI = Boolean(payload.isVsAI);
-        const aiDifficulty = payload.aiDifficulty || 'normal';
+        const aiDifficulty = ['easy','normal','hard'].includes(payload.aiDifficulty) ? payload.aiDifficulty : 'normal';
         let chosenArmy = payload.army || 'red';
         if (chosenArmy === 'random') chosenArmy = Math.random() < 0.5 ? 'red' : 'green';
         if (chosenArmy !== 'red' && chosenArmy !== 'green') chosenArmy = 'red';
@@ -714,6 +994,9 @@
           myArmy = chosenArmy;
           room = {
             code,
+            matchId: uniqueId(),
+            guestToken: null,
+            skipAt: 0,
             deckId: match.meta.id,
             deckMeta: match.meta,
             timeLimitSec,
@@ -754,109 +1037,44 @@
             addLog(`對戰建立！${name} 對戰 ${room.armies[aiArmy].name}，請部署你的部隊。`, 'system');
           } else {
             role = 'host';
-            addLog(`${name} 建立了雲端 P2P 房間（房號 ${code}），等待對手加入...`, 'system');
+            addLog(`${name} 建立了對戰房間，等待對手加入...`, 'system');
           }
-          cb({ ok: true, roomCode: code, army: chosenArmy, token: 'p2p' });
-          broadcastState();
+          session = {code,token:uniqueId(),name};
+          startup = cb;
+          heartbeat = setInterval(checkProgress,500);
+          if (isVsAI) {
+            completeStartup();
+            broadcastState();
+          } else dial();
         };
-
-        if (isVsAI) {
-          initRoom(generateRoomCode());
-        } else {
-          openHostPeer(
-            generateRoomCode(),
-            (confirmedCode) => initRoom(confirmedCode),
-            (errMsg) => cb({ ok: false, error: errMsg })
-          );
-        }
+        initRoom(generateRoomCode());
         return;
       }
 
       if (event === 'join_room') {
-        cleanupNetworking();
-        if (typeof root.Peer !== 'function') {
-          return cb({ ok: false, error: '無法載入 PeerJS 雲端配對模組，請檢查網路連線。' });
-        }
         const code = String(payload.roomCode || '').trim();
-        const name = String(payload.name || '').trim().slice(0, 14) || '挑戰者';
-
-        const p = new root.Peer(PEER_OPTIONS);
-        peer = p;
-        let settled = false;
-
-        const fail = (msg) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timeout);
-          cleanupNetworking();
-          cb({ ok: false, error: msg });
-        };
-
-        const timeout = setTimeout(() => {
-          fail(`連線逾時！找不到房間 ${code}，請確認房主已建立房間且房號正確。`);
-        }, 12000);
-
-        p.on('error', (err) => {
-          if (err?.type === 'peer-unavailable') {
-            fail(`找不到房間 ${code}！請確認房號正確且房主未關閉網頁。`);
-          } else {
-            fail(`連線失敗（${err?.type || 'network'}），請稍後再試。`);
-          }
-        });
-
-        p.on('open', () => {
-          const conn = p.connect(`${PEER_PREFIX}${code}`, { reliable: true });
-          hostConn = conn;
-
-          conn.on('open', () => {
-            conn.send({ kind: 'join', name });
-          });
-
-          conn.on('data', (msg) => {
-            if (!msg) return;
-            if (msg.kind === 'join_ack') {
-              if (settled) return;
-              settled = true;
-              clearTimeout(timeout);
-              if (!msg.ok) {
-                cleanupNetworking();
-                cb({ ok: false, error: msg.error || '加入失敗' });
-                return;
-              }
-              role = 'guest';
-              myArmy = msg.army;
-              cb({ ok: true, roomCode: msg.roomCode, army: msg.army, token: 'p2p' });
-            } else if (msg.kind === 'ack') {
-              const fn = pendingGuestAcks.get(msg.reqId);
-              if (fn) {
-                pendingGuestAcks.delete(msg.reqId);
-                fn(msg.resp);
-              }
-            } else if (msg.kind === 'event') {
-              triggerLocal(msg.event, msg.data);
-            }
-          });
-
-          conn.on('close', () => {
-            if (role === 'guest') {
-              triggerLocal('p2p_host_closed', {});
-            }
-          });
-        });
+        if (!/^\d{4}$/.test(code)) return cb({ok:false,error:'請輸入四位數房號。'});
+        const saved = readSession();
+        if (saved?.code === code && saved.role === 'guest') return restore(cb);
+        cleanupNetworking(true,true);
+        role = 'guest';
+        session = {code,name:String(payload.name || '').trim().slice(0,14) || '挑戰者',token:uniqueId()};
+        startup = cb;
+        heartbeat = setInterval(checkProgress,500);
+        dial();
         return;
       }
 
-      // Gameplay actions
-      if (role === 'host' || role === 'local_ai') {
-        const res = handleActionAsHost(myArmy, event, payload);
-        cb(res);
-      } else if (role === 'guest' && hostConn && hostConn.open) {
+      if ((role === 'host' || role === 'local_ai') && !startup) {
+        cb(handleActionAsHost(myArmy,event,payload));
+      } else if (role === 'guest' && hostConn?.open && guestTurn && !dialDeadline) {
         const reqId = nextReqId++;
-        pendingGuestAcks.set(reqId, cb);
-        hostConn.send({ kind: 'action', reqId, event, payload });
-      } else {
-        cb({ ok: false, error: '尚未連線至房間' });
-      }
+        pendingGuestAcks.set(reqId,{callback:cb,expires:Date.now() + 9500});
+        if (!sendPacket(hostConn,{kind:'action',reqId,event,payload,...guestTurn})) {
+          hostConn = null;
+          dialFailed(peer,'network');
+        }
+      } else cb({ok:false,error:'尚未連線至房間，請稍候。'});
     }
 
     return { on, emit };

@@ -122,7 +122,11 @@
       .replace(/[×‧·•]/g, '*')
       .replace(/[÷∕⁄]/g, '/')
       .replace(/[。、，,]+$/g, '')
-      .replace(/\s+/g, '');
+      // Do not turn a mixed-number entry like "1 1/2" into the unrelated 11/2.
+      .replace(/\s+/g, (space, i, source) =>
+        /\d/.test(source[i - 1]) && /\d/.test(source[i + space.length]) ? ' ' : '')
+      .replace(/(^|[+\-=(/])\.(?=\d)/g, (_, prefix) => prefix + '0.')
+      .replace(/\/\(([+-]?\d+(?:\.\d+)?)\)(?![\d.])/g, '/$1');
     return s.toLowerCase();
   }
 
@@ -155,6 +159,8 @@
         s = inner;
       }
     }
+
+    s = s.replace(/^\(([+-]?\d+(?:\.\d+)?)\)\//, '$1/');
 
     // Disallow unsimplified operators
     if (/[*[\]]/.test(s)) {
@@ -224,7 +230,7 @@
         const r = Rat.fromDecimalString(s);
         return r ? { type: 'const', value: sign < 0n ? r.neg() : r } : null;
       }
-      const fm = s.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+      const fm = s.match(/^(\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
       if (fm) {
         const num = Rat.fromDecimalString(fm[1]);
         const den = Rat.fromDecimalString(fm[2]);
@@ -237,7 +243,7 @@
 
     // Case B: Variable term
     // B1: ( [+-]? num/den ) var  or  ( [+-]? num ) var
-    let m = s.match(/^\(([+-]?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)\)([a-z])$/);
+    let m = s.match(/^\(([+-]?\d+(?:\.\d+)?(?:\/[+-]?\d+(?:\.\d+)?)?)\)([a-z])$/);
     if (m) {
       const p = parseSimplifiedNumber(m[1], m[2]);
       if (!p.ok) return null;
@@ -249,7 +255,7 @@
     }
 
     // B2: [num/den] var  (e.g. 5/4x, 7/24y)
-    m = s.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)([a-z])$/);
+    m = s.match(/^(\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)([a-z])$/);
     if (m) {
       const num = Rat.fromDecimalString(m[1]);
       const den = Rat.fromDecimalString(m[2]);
@@ -259,7 +265,7 @@
     }
 
     // B3: [num]? var / den  (e.g. 5x/4, x/12, 33x/6)
-    m = s.match(/^(\d+(?:\.\d+)?)?([a-z])\/(\d+(?:\.\d+)?)$/);
+    m = s.match(/^(\d+(?:\.\d+)?)?([a-z])\/([+-]?\d+(?:\.\d+)?)$/);
     if (m) {
       const num = m[1] ? Rat.fromDecimalString(m[1]) : new Rat(1n, 1n);
       const den = Rat.fromDecimalString(m[3]);
@@ -292,7 +298,7 @@
       else if (ch === ')') {
         depth--;
         if (depth < 0) return null;
-      } else if ((ch === '+' || ch === '-') && depth === 0 && i > start) {
+      } else if ((ch === '+' || ch === '-') && depth === 0 && i > start && s[i - 1] !== '/') {
         terms.push(s.slice(start, i));
         start = i;
       }
@@ -365,7 +371,7 @@
    * Either a simplified linear sum (ax + b), OR a single rational form [+-]?(ax + b)/c.
    */
   function parseSimplifiedExpression(raw) {
-    const s = normalizeInput(raw);
+    const s = normalizeInput(raw).replace(/^\(([^()]+)\)$/, '$1');
     if (!s) return { ok: false, reason: 'empty', message: '請輸入答案' };
 
     if (/[*[\]=]/.test(s)) {
@@ -377,7 +383,7 @@
     }
 
     // Check for single combined fraction form: [+-]?( inner ) / den
-    const combinedMatch = s.match(/^([+-]?)\(([^()]+)\)\/(\d+(?:\.\d+)?)$/);
+    const combinedMatch = s.match(/^([+-]?)\(([^()]+)\)\/([+-]?\d+(?:\.\d+)?)$/);
     if (combinedMatch) {
       const sign = combinedMatch[1] === '-' ? new Rat(-1n, 1n) : new Rat(1n, 1n);
       const innerRes = parseSimplifiedLinearSum(combinedMatch[2]);
@@ -396,7 +402,7 @@
 
     // Detect unexpanded parentheses like -4(6x+9) or (5x+8)+(4x-1)
     // Only allow parentheses if they strictly wrap a single fractional coefficient like (-7/24)y
-    const strippedCoeffParens = s.replace(/\([+-]?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\)(?=[a-z])/g, '');
+    const strippedCoeffParens = s.replace(/\([+-]?\d+(?:\.\d+)?(?:\/[+-]?\d+(?:\.\d+)?)?\)(?=[a-z])/g, '');
     if (strippedCoeffParens.includes('(') || strippedCoeffParens.includes(')')) {
       return {
         ok: false,
@@ -488,11 +494,11 @@
     // Convert simple fractions to [[num|den]] for preview
     let markup = s;
     // (ax+b)/c -> [[ax+b|c]]
-    markup = markup.replace(/^([+-]?)\(([^()]+)\)\/(\d+(?:\.\d+)?)$/, '$1[[$2|$3]]');
+    markup = markup.replace(/^([+-]?)\(([^()/]+)\)\/([+-]?\d+(?:\.\d+)?)$/, '$1[[$2|$3]]');
     // a/b x -> [[a|b]]x
-    markup = markup.replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)([a-z]?)/g, '[[$1|$2]]$3');
+    markup = markup.replace(/(\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)([a-z]?)/g, '[[$1|$2]]$3');
     // ax/b -> [[ax|b]]
-    markup = markup.replace(/(\d*[a-z])\/(\d+(?:\.\d+)?)/g, '[[$1|$2]]');
+    markup = markup.replace(/((?:\d+(?:\.\d+)?)?[a-z])\/([+-]?\d+(?:\.\d+)?)/g, '[[$1|$2]]');
 
     if (mode === 'equation' && !markup.includes('=')) {
       markup = 'x = ' + markup;
