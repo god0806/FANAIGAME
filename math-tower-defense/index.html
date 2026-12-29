@@ -332,13 +332,13 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 <body>
 <div class="app">
 <main id="lobby">
-<header><div class="sub">MATH TOWER DEFENSE</div><h1>數學塔防大作戰</h1>解題賺金幣　◆　同級同類塔可合併</header><nav id="zones" aria-label="選擇戰場，連線時由房主決定"></nav>
+<header><div class="sub">MATH TOWER DEFENSE　/　極限挑戰</div><h1>數學塔防大作戰</h1>解題賺金幣　◆　同級同類塔可合併</header><nav id="zones" aria-label="選擇戰場，連線時由房主決定"></nav>
 <label id="lesson">練習題型<select id="topic" aria-label="練習題型"><option value="0">六類混合練習</option><option value="1">1. 等量加減法</option><option value="2">2. 等量乘除法</option><option value="3">3. 等量公理</option><option value="4">4. 去括號</option><option value="5">5. 綜合進階型</option><option value="6">6. 簡單應用問題</option></select></label>
 <div id="modes" class="connection">
-<div><small>單機模式　／　1 人</small><h2>🤖 挑戰電腦</h2><label for="difficulty">電腦難度</label><select id="difficulty"><option value="0">初階</option><option value="1" selected>中階</option><option value="2">進階</option></select><button class="btn blue" onclick="startSolo()">與電腦對戰</button></div>
+<div><small>單機模式　／　1 人</small><h2>🤖 挑戰電腦</h2><label for="difficulty">單機難度</label><select id="difficulty"><option value="0">初階</option><option value="1">強敵</option><option value="2" selected>極限</option></select><button class="btn blue" onclick="startSolo()">與電腦對戰</button><p>強敵、極限模式每第 5 隻出現快攻狼，第 10 隻改為巨龍，突破扣 25 血。混合題偏重進階運算。</p></div>
 <div><small>多人模式　／　2–4 人</small><h2>⚔️ 好友對戰</h2><p>建立房間或輸入同學的六位代碼。兩人就能開戰，最多四人同場。</p><button class="btn red" onclick="onlineMode()">多人連線</button></div></div>
 <div id="choose" class="connection" hidden>
-<div><small>01　／　房主</small><h2>建立新房間</h2><p>上方選擇戰場和題型，分享代碼後，2～4 人即可開戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
+<div><small>01　／　房主</small><h2>建立新房間</h2><p>連線沿用標準難度。選擇戰場和題型，分享代碼後，2～4 人即可開戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
 <div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><p>加入後自動套用房主的地圖和題型。</p><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
 </div>
 <button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
@@ -707,7 +707,7 @@ function rand(min,max){
 
 const topics=['六類混合練習','等量加減法','等量乘除法','等量公理','去括號','綜合進階型','簡單應用問題'];
 let topic=0;
-function makeEquation(type=topic||1+qNumber%6){
+function makeEquation(type=topic||(challenge()?[3,4,5,6,2,5,4,1,6,5][qNumber%10]:1+qNumber%6)){
  const signed=(lo,hi)=>rand(lo,hi)*(rand(0,1)?1:-1);
  const add=n=>n===0?'':(n>0?' + ':' − ')+Math.abs(n);
  const term=n=>n===1?'x':n===-1?'−x':n+'x';
@@ -797,7 +797,7 @@ function newQuestion(){
  question=makeEquation();
  const options=makeOptions(question);
  questionLocked=false;
- qTime=[0,15,15,15,20,25,25][question.type];
+ qTime=[0,15,15,15,20,25,25][question.type]-challenge()*2;
  $('category').textContent=topics[question.type]+(question.unit?' · 選出正確答案':' · 選出 x 的值');
  $('equation').className=question.unit?'word':question.type>=4?'long':'';
  lastQuestionAt=Date.now();
@@ -910,6 +910,7 @@ function buildTower(index){
  log($('feedback').textContent);updateLocalStats();
 }
 
+function challenge(){return solo?level:0}
 function spawnMonster(){
  const map=$('map');
  const el=document.createElement('div');
@@ -919,6 +920,10 @@ function spawnMonster(){
 
  const n=++waveIndex;
  const enemy=wave(n);
+ if(enemy.boss){
+  el.textContent='🐲';el.style.filter='drop-shadow(0 0 6px #ff642e)';
+  say('🐲 巨龍來襲！突破防線扣 25 血');
+ }else if(enemy.fast)el.textContent='🐺';
  el.style.left='4%';el.style.top=routeY(4)+'%';
  monsters.push({el,...enemy,maxHp:enemy.hp});
  if(solo)cpu.enemies.push(wave(n));
@@ -930,7 +935,7 @@ function updateGame(){
  ticks+=100;
  spawnClock+=100;
  const elapsed=clock()-startAt;
- if(spawnClock>=4300-1500*Math.min(1,Math.max(0,elapsed/MAIN))){
+ if(spawnClock>=[4300,3400,3000][challenge()]-[1500,1450,1550][challenge()]*Math.min(1,Math.max(0,elapsed/MAIN))){
   spawnClock=0;
   spawnMonster();
  }
@@ -946,7 +951,7 @@ function updateGame(){
   if(m.x>=94){
    m.el.remove();
    monsters.splice(monsters.indexOf(m),1);
-   hp=Math.max(0,hp-12);
+   hp=Math.max(0,hp-(m.boss?25:12));
    $('feedback').textContent='⚠️ 怪物突破防線！城堡受到12點傷害！';
    log('怪物突破防線，城堡生命值減少。');
    updateLocalStats();
@@ -1073,7 +1078,7 @@ function incoming(ps,key){
 }
 // 速度以全場時間計算，場上和新生敵人同步套用。
 function pace(ms){
- return .60+Math.min(1,Math.max(0,ms/MAIN));
+ return [.60,.72,.80][challenge()]+[1,1.12,1.3][challenge()]*Math.min(1,Math.max(0,ms/MAIN));
 }
 function factor(ms,count){
  return pace(ms)*(1+.2*round)*(1+.05*count);
@@ -1097,13 +1102,20 @@ function flashAttack(text,hit){
  alertTimer=setTimeout(()=>chip.hidden=true,2100);
 }
 
-function wave(n){return {x:4,hp:Math.ceil((40+5*Math.floor(n/5))*(1+.3*round)),speed:.41}}
+function wave(n){
+ const mode=challenge();
+ if(mode){
+  const boss=n%10===0,fast=!boss&&n%5===0;
+  const base=40+mode*4+(mode===2?2.8:2)*n;
+  return {x:4,boss,fast,hp:Math.ceil(base*(boss?2.6:fast?.77:1)*(1+.3*round)),speed:boss?.34:fast?.59:.41};
+ }
+ return {x:4,hp:Math.ceil((40+5*Math.floor(n/5))*(1+.3*round)),speed:.41}}
 function runCPU(ms){
  const b=cpu;
  if(ms>=b.next){
   b.questions++;
-  b.next=ms+[12000,8500,5500][level]+rand(0,1500);
-  if(Math.random()<[.53,.76,.93][level]){
+  b.next=ms+[12000,6300,3900][level]+rand(0,1500);
+  if(Math.random()<[.53,.84,.95][level]){
    b.correct++;b.combo++;if(b.combo%3===0)b.attacks++;b.gold+=30+(b.combo%3===0?20:0);
   }else b.combo=0;
   const plan=['archer','archer','magic','cannon','magic','archer','cannon','archer'];
@@ -1122,7 +1134,7 @@ function runCPU(ms){
  }
  for(const m of b.enemies){
   m.x+=m.speed*factor(clock()-startAt,attacks);
-  if(m.x>=94){b.hp=Math.max(0,b.hp-12);m.hp=0;paintBot()}
+  if(m.x>=94){b.hp=Math.max(0,b.hp-(m.boss?25:12));m.hp=0;paintBot()}
  }
  for(const t of b.army){
   if(ms<t.ready)continue;
