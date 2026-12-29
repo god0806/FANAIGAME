@@ -555,78 +555,77 @@ function rand(min,max){
  return Math.floor(Math.random()*(max-min+1))+min;
 }
 
+// 將各題化為 A x + B = C，依解題步驟設計誘答。
 function makeEquation(){
- let x=rand(-9,9);
- let a=rand(1,8);
- let b=rand(-15,15);
- let c=rand(-15,15);
- let type=rand(0,5);
- let equation='',solution=x;
-
- switch(type){
-  case 0:
-   // ax+b=c
-   c=a*x+b;
-   equation=`${a}x ${b>=0?'+':'−'} ${Math.abs(b)} = ${c}`;
-   break;
-  case 1:
-   // ax-b=c
-   b=rand(1,15);
-   c=a*x-b;
-   equation=`${a}x − ${b} = ${c}`;
-   break;
-  case 2:
-   // ax+b=dx+c
-   {
-    let d=rand(1,a+3);
-    if(d===a)d=a+1;
-    c=(a-d)*x+b;
-    equation=`${a}x ${b>=0?'+':'−'} ${Math.abs(b)} = ${d}x + ${c}`;
-   }
-   break;
-  case 3:
-   // (x+b)/a=c
-   {
-    let divisor=rand(2,5);
-    b=rand(-10,10);
-    c=(x+b)/divisor;
-    if(!Number.isInteger(c))return makeEquation();
-    equation=`(x ${b>=0?'+':'−'} ${Math.abs(b)}) ÷ ${divisor} = ${c}`;
-   }
-   break;
-  case 4:
-   // a(x+b)=c
-   b=rand(-10,10);
-   c=a*(x+b);
-   equation=`${a}(x ${b>=0?'+':'−'} ${Math.abs(b)}) = ${c}`;
-   break;
-  default:
-   // ax+b=0
-   b=-a*x;
-   equation=`${a}x ${b>=0?'+':'−'} ${Math.abs(b)} = 0`;
- }
- return {equation,answer:solution};
+ const x=rand(-9,9), type=rand(0,5);
+ const coef=()=>rand(1,8)*(rand(0,3)===0?-1:1);
+ const term=n=>n===1?'x':n===-1?'−x':n+'x';
+ const add=n=>n===0?'':(n>0?' + ':' − ')+Math.abs(n);
+ const wrap=n=>n<0?'('+n+')':String(n);
+ let a=coef(), b=rand(-15,15), A=a,B=b,C,eq,errors=[];
+ if(type===1)B=b=-rand(1,15);
+ if(type===5)B=b=-a*x;
+ C=A*x+B;
+ let step='';
+ if(type===2){
+  let d=coef();
+  if(d===a)d=-a;
+  A=a-d; C=A*x+b;
+  eq=term(a)+add(b)+' = '+term(d)+add(C);
+  if(a+d!==0)errors.push([(C-b)/(a+d),'移項時，右邊的 x 項也要變號。']);
+  errors.push([(C-b)/a,'別漏掉等號右邊的 x 項。']);
+ }else if(type===3||type===4){
+  const k=type===3?rand(2,5):a;
+  b=rand(-10,10);
+  if(type===3)b-=((x+b)%k);
+  const c=type===3?(x+b)/k:k*(x+b);
+  A=1; B=b; C=x+b;
+  eq=(type===3?'':k)+'(x'+add(b)+')'+(type===3?' ÷ '+k:'')+' = '+c;
+  step='x'+add(b)+' = '+C;
+  errors.push([c-b,'先把括號外的乘除消去。']);
+  if(type===4)errors.push([(c-b)/k,'分配律要乘到括號內的每一項。']);
+ }else eq=term(a)+add(b)+' = '+C;
+ const rhs=C-B;
+ if(!step)step=term(A)+' = '+rhs;
+ const hint=step+'，x = '+(A===1?'':wrap(rhs)+' ÷ '+wrap(A)+' = ')+x;
+ errors.unshift([(C+B)/A,'常數移到等號另一邊要變號。']);
+ errors.push([C/A,'別漏掉左邊的常數。'],[rhs,'最後要除以 x 的係數。']);
+ return {equation:eq,answer:x,errors,hint,type};
 }
 
-function makeOptions(correct){
- const set=new Set([correct]);
- while(set.size<4){
-  const n=correct+rand(-8,8);
-  if(n!==correct)set.add(n);
+function makeOptions(q){
+ const x=q.answer, values=new Set([x]), hints=new Map();
+ function put(n,why){
+  if(values.size===4||!Number.isInteger(n)||Math.abs(n)>30||values.has(n))return;
+  values.add(n);hints.set(n,why);
  }
- const arr=[...set];
- for(let i=3;i>0;i--){
-  let j=rand(0,i);
-  [arr[i],arr[j]]=[arr[j],arr[i]];
+ const sign='正負號相反了！';
+ const check='代回原式檢查左右兩邊。';
+ if(x!==0&&rand(1,4)!==1)put(-x,sign);
+ // 隨機調整誘答順序，讓相反數也可能是一組錯誤選項。
+ function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+   const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
  }
- return arr;
+ for(const [n,why] of shuffle(q.errors.slice())){
+  put(n,n===-x?sign:why);
+  if(values.has(n)&&n!==x&&rand(0,1))put(-n,check);
+ }
+ for(const delta of shuffle([-1,1,-2,2,-3,3])){
+  put(x+delta,check);
+  if(rand(0,1))put(-(x+delta),check);
+ }
+ q.hints=hints;
+ return shuffle([...values]);
 }
 
 function newQuestion(){
  if(!matchStarted||finished)return;
  clearInterval(questionTimer);
  question=makeEquation();
- const options=makeOptions(question.answer);
+ const options=makeOptions(question);
  questionLocked=false;
  qTime=15;
  lastQuestionAt=Date.now();
@@ -653,7 +652,7 @@ function newQuestion(){
    combo=0;
    lockOptions();
    $('feedback').textContent='⏰ 時間到！這題沒有獲得金幣。';
-   $('answerExplain').textContent=`正確答案：x = ${question.answer}`;
+   $('answerExplain').textContent=question.hint;
    updateLocalStats();
    questionDelay=setTimeout(newQuestion,1700);
   }
@@ -689,8 +688,8 @@ function answerQuestion(index,value,options){
   log(`第 ${qNumber} 題答錯，正確答案 x = ${question.answer}`);
  }
 
- $('answerExplain').textContent=
-  `解題提示：將含 x 的項移到同一側，常數移到另一側，再除以 x 的係數。`;
+ $('answerExplain').textContent=correct?question.hint:
+  (value===-question.answer?'正負號相反了！':question.hints.get(value))+' '+question.hint;
 
  updateLocalStats();
  questionDelay=setTimeout(newQuestion,2000);
