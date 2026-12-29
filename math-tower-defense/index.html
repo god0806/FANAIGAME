@@ -307,18 +307,27 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 .slot[data-level="4"]:before{position:absolute;content:"♛";top:-12px;font-size:17px;color:#ffe577;text-shadow:0 0 5px #281812}
 #map .slot.compatible{outline:3px solid gold}
 @media(max-height:420px){#map .slot{height:34px;width:36px}.built b{bottom:-3px;font-size:10px}}
+#lesson{display:flex;align-items:center;justify-content:center;gap:12px;color:#9aeaff;font-weight:bold}
+#topic{flex:1;max-width:360px;padding:8px;font-size:16px}
+#equation.word{font-size:clamp(17px,1.65vw,23px);line-height:1.5;text-align:left;text-wrap:pretty}
+#equation.long{font-size:clamp(17px,2vw,26px)}
+.word~.options button{font-size:clamp(15px,1.5vw,19px)}
+@media(max-width:600px){#lobby{gap:8px}#equation.word{font-size:16px;line-height:1.35}.word~.options{grid-template-columns:1fr 1fr}.word~.options button{min-height:41px}}
+@media(max-height:540px){#equation.word,#equation.long{font-size:15px;line-height:1.25;margin:5px 0}#answerExplain{font-size:11px;min-height:2em}}
+@media(max-width:539px) and (max-height:700px){#equation.word~.options{grid-template-columns:1fr 1fr}.map{height:135px}}
 </style>
 </head>
 <body>
 <div class="app">
 <main id="lobby">
 <header><div class="sub">MATH TOWER DEFENSE</div><h1>數學塔防大作戰</h1>解題賺金幣　◆　同級同類塔可合併</header><nav id="zones" aria-label="選擇戰場，連線時由房主決定"></nav>
+<label id="lesson">練習題型<select id="topic" aria-label="練習題型"><option value="0">六類混合練習</option><option value="1">1. 等量加減法</option><option value="2">2. 等量乘除法</option><option value="3">3. 等量公理</option><option value="4">4. 去括號</option><option value="5">5. 綜合進階型</option><option value="6">6. 簡單應用問題</option></select></label>
 <div id="modes" class="connection">
 <div><small>單機模式　／　1 人</small><h2>🤖 挑戰電腦</h2><label for="difficulty">電腦難度</label><select id="difficulty"><option value="0">初階</option><option value="1" selected>中階</option><option value="2">進階</option></select><button class="btn blue" onclick="startSolo()">與電腦對戰</button></div>
 <div><small>多人模式　／　2–4 人</small><h2>⚔️ 好友對戰</h2><p>建立房間或輸入同學的六位代碼。兩人就能開戰，最多四人同場。</p><button class="btn red" onclick="onlineMode()">多人連線</button></div></div>
 <div id="choose" class="connection" hidden>
-<div><small>01　／　房主</small><h2>建立新房間</h2><p>上方選擇戰場，分享代碼後，2～4 人即可開戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
-<div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><p>加入後自動套用房主的地圖。</p><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
+<div><small>01　／　房主</small><h2>建立新房間</h2><p>上方選擇戰場和題型，分享代碼後，2～4 人即可開戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
+<div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><p>加入後自動套用房主的地圖和題型。</p><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
 </div>
 <button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
 <div id="seats"></div><button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="leave()">返回大廳</button></section>
@@ -354,7 +363,7 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 
 <!-- 數學答題 -->
 <section class="question">
- <div class="q-label">一元一次方程式　·　選出 x 的值</div>
+ <div class="q-label" id="category"></div>
  <div id="equation">等待遊戲開始</div>
  
  <div class="options" id="options">
@@ -573,8 +582,9 @@ function startSolo(){
 }
 async function seatReady(){
  connected=true;
+ $('lesson').hidden=true;topic=parseInt(room[1],36)%7;
  $('zones').hidden=true;$('roomCode').textContent=room;
- $('role').textContent=' · P'+player+(player===1?' 房主':'')+' · '+zones[parseInt(room[0],36)%4][0];
+ $('role').textContent=' · P'+player+(player===1?' 房主':'')+' · '+zones[parseInt(room[0],36)%4][0]+' · '+topics[topic];
  db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
  db.ref('.info/connected').on('value',s=>{
   if(s.val()&&!finished)roomRef.child('players/'+me()+'/gone').onDisconnect().set(true).catch(()=>{});
@@ -588,6 +598,8 @@ async function leave(){
 async function createRoom(){
  if(!await connectFirebase())return;
  room=randomCode();
+ const lessonCode=Number($('topic').value);
+ room=room[0]+(7*rand(0,4)+lessonCode).toString(36).toUpperCase()+room.slice(2);
  if(chosen>=0)room=(4*rand(0,8)+chosen).toString(36).toUpperCase()+room.slice(1);
  player=1;roomRef=db.ref('matches/'+room);
  try{
@@ -644,6 +656,7 @@ async function copyRoom(){
 }
 
 function startLocalGame(){
+ if(solo)topic=Number($('topic').value);
  $('lobby').hidden=true;$('battle').hidden=false;
  $('side').textContent=solo?'單機':me().toUpperCase();
  $('board').style.gridTemplateColumns='repeat('+roster.length+',1fr)';
@@ -680,53 +693,73 @@ function rand(min,max){
  return Math.floor(Math.random()*(max-min+1))+min;
 }
 
-// 將各題化為 A x + B = C，依解題步驟設計誘答。
-function makeEquation(){
- const x=rand(-9,9), type=rand(0,5);
- const coef=()=>rand(1,8)*(rand(0,3)===0?-1:1);
- const term=n=>n===1?'x':n===-1?'−x':n+'x';
+const topics=['六類混合練習','等量加減法','等量乘除法','等量公理','去括號','綜合進階型','簡單應用問題'];
+let topic=0;
+function makeEquation(type=topic||1+qNumber%6){
+ const signed=(lo,hi)=>rand(lo,hi)*(rand(0,1)?1:-1);
  const add=n=>n===0?'':(n>0?' + ':' − ')+Math.abs(n);
+ const term=n=>n===1?'x':n===-1?'−x':n+'x';
  const wrap=n=>n<0?'('+n+')':String(n);
- let a=coef(), b=rand(-15,15), A=a,B=b,C,eq,errors=[];
- if(type===1)B=b=-rand(1,15);
- if(type===5)B=b=-a*x;
- C=A*x+B;
- let step='';
- if(type===2){
-  let d=coef();
-  if(d===a)d=-a;
-  A=a-d; C=A*x+b;
-  eq=term(a)+add(b)+' = '+term(d)+add(C);
-  if(a+d!==0)errors.push([(C-b)/(a+d),'移項時，右邊的 x 項也要變號。']);
-  errors.push([(C-b)/a,'別漏掉等號右邊的 x 項。']);
- }else if(type===3||type===4){
-  const k=type===3?rand(2,5):a;
-  b=rand(-10,10);
-  if(type===3)b-=((x+b)%k);
-  const c=type===3?(x+b)/k:k*(x+b);
-  A=1; B=b; C=x+b;
-  eq=(type===3?'':k)+'(x'+add(b)+')'+(type===3?' ÷ '+k:'')+' = '+c;
-  step='x'+add(b)+' = '+wrap(c)+(type===3?' × ':' ÷ ')+wrap(k)+' = '+C;
-  errors.push([c-b,'先把括號外的乘除消去。']);
-  if(type===4)errors.push([(c-b)/k,'分配律要乘到括號內的每一項。']);
- }else eq=term(a)+add(b)+' = '+C;
- const rhs=C-B;
- if(!step)step=term(A)+' = '+rhs;
- const hint=A===1&&B===0?step:step+'，x = '+(A===1?'':wrap(rhs)+' ÷ '+wrap(A)+' = ')+x;
- errors.unshift([(C+B)/A,'常數移到等號另一邊要變號。']);
- errors.push([C/A,'別漏掉左邊的常數。'],[rhs,'最後要除以 x 的係數。']);
- return {equation:eq,answer:x,errors,hint,type};
+ let x=rand(-9,9),a=signed(2,6),b=signed(1,9),c,d,eq,hint,unit='';
+ const errors=[],err=(n,msg)=>errors.push([n,msg]);
+ const div=(n,k)=>wrap(n)+' ÷ '+wrap(k);
+ if(type===1){
+  c=x+b;eq='x'+add(b)+' = '+c;
+  hint='兩邊同時'+(b>0?'減':'加')+Math.abs(b)+'，x = '+c+add(-b)+' = '+x;
+  err(c+b,'注意加減方向。');err(c,'還要消去常數。');
+ }else if(type===2){
+  if(rand(0,1)){
+   c=a*x;eq=term(a)+' = '+c;
+   hint='兩邊同除以 '+wrap(a)+'，x = '+div(c,a)+' = '+x;
+   err(c,'還要除以係數。');err(a*c,'乘法要用除法消去。');
+  }else{
+   c=signed(1,5);x=c*a;eq='x ÷ '+wrap(a)+' = '+c;
+   hint='兩邊同乘 '+wrap(a)+'，x = '+wrap(c)+' × '+wrap(a)+' = '+x;
+   err(c/a,'除法要用乘法消去。');err(c,'還要乘回除數。');
+  }
+ }else if(type===3){
+  c=a*x+b;eq=term(a)+add(b)+' = '+c;
+  hint='兩邊先'+(b>0?'減':'加')+Math.abs(b)+'，'+term(a)+' = '+(c-b)+'，x = '+div(c-b,a)+' = '+x;
+  err((c+b)/a,'檢查常數的正負號。');err(c-b,'還要除以係數。');err(c/a,'先消去常數。');
+ }else if(type===4){
+  d=signed(1,8);c=a*(x+b)+d;
+  eq=a+'(x'+add(b)+')'+add(d)+' = '+c;
+  hint=term(a)+add(a*b)+add(d)+' = '+c+'，'+term(a)+' = '+a*x+'，x = '+x;
+  err((c-d-b)/a,'括號內兩項都要乘。');err(x+2*b,'注意括號內的符號。');err(x+b,'還要消去括號內的常數。');
+ }else if(type===5){
+  d=signed(1,5);if(d===a)d=-a;
+  const k=signed(1,6),r=(a-d)*x+a*b-d*k;
+  eq=a+'(x'+add(b)+') = '+(d===1?'':d===-1?'−':d)+'(x'+add(k)+')'+add(r);
+  hint=term(a)+add(a*b)+' = '+term(d)+add(d*k+r)+'，'+term(a-d)+' = '+(a-d)*x+'，x = '+x;
+  err(((a-d)*x+2*a*b)/(a-d),'移項時常數要變號。');
+  if(a+d)err((a-d)*x/(a+d),'移項時 x 項要變號。');
+  err((a-d)*x,'最後除以合併後的係數。');
+ }else{
+  const n=rand(2,6),m=rand(2,9);
+  x=rand(4,24);c=n*x+m;
+  switch(rand(0,5)){
+   case 0:eq='買 '+n+' 支同價原子筆，付 '+c+' 元，找回 '+m+' 元。每支幾元？';unit='元';break;
+   case 1:eq=c+' 顆糖果，留下 '+m+' 顆，其餘平分給 '+n+' 人。每人分到幾顆？';unit='顆';break;
+   case 2:eq='小安有 '+c+' 元，比小文的 '+n+' 倍多 '+m+' 元。小文有幾元？';unit='元';break;
+   case 3:eq='繩子長 '+c+' 公分，剪掉 '+m+' 公分後均分成 '+n+' 段。每段幾公分？';unit='公分';break;
+   case 4:eq='原有 '+m+' 張卡片，再買 '+n+' 包後共有 '+c+' 張。每包有幾張？';unit='張';break;
+   default:eq='入場費 '+m+' 元，每玩一次 '+n+' 元。共花 '+c+' 元，玩了幾次？';unit='次';
+  }
+  hint=n+'x + '+m+' = '+c+'，('+c+' − '+m+') ÷ '+n+' = '+x+unit;
+  err((c+m)/n,'先扣除多出的量。');err(c-m,'還要平均分配。');err(c/n,'先扣除固定的量。');err(x+n,'確認題目所求的量。');
+ }
+ return {type,equation:eq,answer:x,errors,hint,unit};
 }
 
 function makeOptions(q){
  const x=q.answer, values=new Set([x]), hints=new Map();
  function put(n,why){
-  if(values.size===4||!Number.isInteger(n)||Math.abs(n)>30||values.has(n))return;
+  if((q.unit&&n<=0)||values.size===4||!Number.isInteger(n)||Math.abs(n)>30||values.has(n))return;
   values.add(n);hints.set(n,why);
  }
  const sign='正負號相反了！';
- const check='代回原式檢查左右兩邊。';
- if(x!==0&&rand(1,4)!==1)put(-x,sign);
+ const check=q.unit?'把答案代回情境驗算。':'代回原式檢查左右兩邊。';
+ if(!q.unit&&x!==0&&rand(1,4)!==1)put(-x,sign);
  // 隨機調整誘答順序，讓相反數也可能是一組錯誤選項。
  function shuffle(arr){
   for(let i=arr.length-1;i>0;i--){
@@ -736,11 +769,11 @@ function makeOptions(q){
  }
  for(const [n,why] of shuffle(q.errors.slice())){
   put(n,n===-x?sign:why);
-  if(values.has(n)&&n!==x&&rand(0,1))put(-n,check);
+  if(!q.unit&&values.has(n)&&n!==x&&rand(0,1))put(-n,check);
  }
  for(const delta of shuffle([-1,1,-2,2,-3,3])){
   put(x+delta,check);
-  if(rand(0,1))put(-(x+delta),check);
+  if(!q.unit&&rand(0,1))put(-(x+delta),check);
  }
  q.hints=hints;
  return shuffle([...values]);
@@ -752,18 +785,20 @@ function newQuestion(){
  question=makeEquation();
  const options=makeOptions(question);
  questionLocked=false;
- qTime=15;
+ qTime=[0,15,15,15,20,25,25][question.type];
+ $('category').textContent=topics[question.type]+(question.unit?' · 選出正確答案':' · 選出 x 的值');
+ $('equation').className=question.unit?'word':question.type>=4?'long':'';
  lastQuestionAt=Date.now();
  qNumber++;
 
  $('equation').textContent=question.equation;
- $('answerExplain').textContent=`第 ${qNumber} 題｜剩餘時間 15 秒`;
+ $('answerExplain').textContent=`第 ${qNumber} 題｜剩餘時間 ${qTime} 秒`;
  $('options').innerHTML='';
 
  options.forEach((n,i)=>{
   const btn=document.createElement('button');
   btn.className='option';
-  btn.textContent='ABCD'[i]+'. '+n;
+  btn.textContent='ABCD'[i]+'. '+n+question.unit;
   btn.onclick=()=>answerQuestion(i,n,options);
   $('options').appendChild(btn);
  });
@@ -809,8 +844,8 @@ function answerQuestion(index,value,options){
   log(`答對第 ${qNumber} 題，獲得 ${30+bonus} 金幣。`);
  }else{
   combo=0;
-  $('feedback').textContent=`❌ 答錯了！正確答案是 x = ${question.answer}`;
-  log(`第 ${qNumber} 題答錯，正確答案 x = ${question.answer}`);
+  $('feedback').textContent=`❌ 答錯了！正確答案是 ${question.unit?'':'x = '}${question.answer}${question.unit}`;
+  log(`第 ${qNumber} 題答錯，正確答案 ${question.unit?'':'x = '}${question.answer}${question.unit}`);
  }
 
  $('answerExplain').textContent=correct?question.hint:
