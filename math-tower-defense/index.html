@@ -315,6 +315,18 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 @media(max-width:600px){#lobby{gap:8px}#equation.word{font-size:16px;line-height:1.35}.word~.options{grid-template-columns:1fr 1fr}.word~.options button{min-height:41px}}
 @media(max-height:540px){#equation.word,#equation.long{font-size:15px;line-height:1.25;margin:5px 0}#answerExplain{font-size:11px;min-height:2em}}
 @media(max-width:539px) and (max-height:700px){#equation.word~.options{grid-template-columns:1fr 1fr}.map{height:135px}}
+#salvo{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#attackAlert{position:absolute;z-index:3;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font-size:clamp(13px,1.65vw,19px);font-weight:900;color:#7dfff1;border:1px solid currentColor;box-shadow:0 0 20px #39ffde55;background:#041428eb;padding:6px 12px;border-radius:12px}
+#attackAlert.hit{color:#ff91a4;box-shadow:0 0 20px #ff457466}
+.radar{display:flex;position:relative;align-items:center;justify-content:space-between;padding:4px 6px 6px;color:#c6e1ff;font:bold 13px/1.2 system-ui;background:#060f25;border-radius:6px;overflow:hidden;margin:0 0 5px;font-variant-numeric:tabular-nums}
+#pressure{color:#ff96ac}#sent{color:#5ff7d6}#streak{color:#ffdd74}
+#power{position:absolute;bottom:0;left:0;background:linear-gradient(90deg,#50e6fa,#fff373);height:2px;transition:width .25s}
+#battle .map{height:clamp(155px,calc(36dvh - 12px),400px)}
+@media(max-width:800px),(max-height:540px){.radar{font-size:11px;padding:3px 3px 5px;margin-bottom:3px}}
+@media(max-width:760px) and (orientation:portrait),(max-width:539px),(max-width:940px) and (min-height:900px){#battle .map{height:clamp(138px,calc(30dvh - 15px),335px)}}
+@media(max-height:680px) and (orientation:portrait){#battle .map{height:132px}}
+@media(max-height:540px) and (min-width:540px){#battle .map{height:clamp(120px,calc(100dvh - 216px),300px)}}
+@media(max-width:359px){.radar{font-size:10px}}
 </style>
 </head>
 <body>
@@ -331,7 +343,7 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 </div>
 <button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
 <div id="seats"></div><button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="leave()">返回大廳</button></section>
-<div id="message" role="status">120 秒比生命、擊殺、答對題數。第一名同分時，每次加賽 30 秒，敵速與血量逐輪提高。</div></main>
+<div id="message" role="status">每連答對 3 題，所有對手的敵速 +5%，可無限累加。<br>120 秒比生命、擊殺、答對題數。第一名同分時，每次加賽 30 秒，敵速與血量逐輪提高。</div></main>
 <main id="battle" hidden>
 <section class="stats" id="board"></section>
 
@@ -341,11 +353,11 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
   <b><span id="side"></span>　<span id="wallet"></span></b>
   <span id="fieldName"></span><span><span id="phase">剩餘時間：</span><b id="countdown">120</b>s</span>
  </div>
- <div class="map" id="map">
+ <div class="radar"><span id="pace"></span><span id="pressure"></span><span id="sent"></span><span id="streak"></span><i id="power"></i></div><div class="map" id="map">
   <div id="land"></div>
   <div class="castle start">🌀</div>
   <div class="castle end">🏰</div>
-  <div id="towerEffects"></div>
+  <div id="towerEffects"><canvas id="salvo" aria-hidden="true"></canvas><div id="attackAlert" hidden role="status"></div></div>
  </div>
  </section><section class="panel store"><div class="shop">
   <button class="tower-btn" id="shop0" onclick="selectTower('archer')">
@@ -572,7 +584,7 @@ function randomCode(){
 let solo=false,correctCount=0,offset=0,roster=[],cpu=null,level=1;
 const seats=['p1','p2','p3','p4'],colors=['#61c7ff','#ff8496','#71ecb3','#d6a1ff'];
 const me=()=>seats[player-1], clock=()=>Date.now()+offset;
-const initial=()=>({uid,hp:100,gold:100,kills:0,combo:0,correct:0});
+const initial=()=>({uid,hp:100,gold:100,kills:0,combo:0,correct:0,attacks:0});
 function label(k){return solo&&k==='p2'?'電腦':k.toUpperCase()+(k===me()?' 我':'')}
 function startSolo(){
  solo=true;player=1;level=Number($('difficulty').value);
@@ -839,8 +851,9 @@ function answerQuestion(index,value,options){
  if(correct){
   correctCount++;combo++;
   const bonus=combo%3===0?20:0;
+  if(bonus){attacks++;flashAttack('⚡ '+combo+' 連擊！對手敵速 +5%',false)}
   gold+=30+bonus;
-  $('feedback').textContent=`🎉 答對！獲得 ${30+bonus} 金幣！${bonus?'連續答對三題，額外獎勵20金幣！':''}`;
+  $('feedback').textContent=`🎉 答對！獲得 ${30+bonus} 金幣！${bonus?'對手敵速 +5%！':''}`;
   log(`答對第 ${qNumber} 題，獲得 ${30+bonus} 金幣。`);
  }else{
   combo=0;
@@ -916,7 +929,8 @@ function updateGame(){
 
  ticks+=100;
  spawnClock+=100;
- if(spawnClock>=4300){
+ const elapsed=clock()-startAt;
+ if(spawnClock>=4300-1500*Math.min(1,Math.max(0,elapsed/MAIN))){
   spawnClock=0;
   spawnMonster();
  }
@@ -924,20 +938,21 @@ function updateGame(){
  const map=$('map');
  const width=map.clientWidth;
 
- monsters.forEach((m,i)=>{
-  m.x+=m.speed;
+ const step=factor(elapsed,received);
+ for(const m of [...monsters]){
+  m.x+=m.speed*step;
   m.el.style.left=m.x+'%';m.el.style.top=routeY(m.x)+'%';
 
   if(m.x>=94){
    m.el.remove();
-   monsters.splice(i,1);
+   monsters.splice(monsters.indexOf(m),1);
    hp=Math.max(0,hp-12);
    $('feedback').textContent='⚠️ 怪物突破防線！城堡受到12點傷害！';
    log('怪物突破防線，城堡生命值減少。');
    updateLocalStats();
-   if(hp<=0)endLocalGame();
+   if(hp<=0){endLocalGame();return}
   }
- });
+ }
 
  if(finished)return;
  if(solo)runCPU(ticks);
@@ -964,30 +979,132 @@ function updateGame(){
  });
 }
 
+// 射擊圖層只在有特效時重繪，不攔截觸控。
+const fxCanvas=$('salvo'),pen=fxCanvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let bursts=[],frame=0,fxW=0,fxH=0;
+function fitFx(){
+ const w=fxCanvas.clientWidth,h=fxCanvas.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ if(!w||!h)return;
+ fxW=w;fxH=h;fxCanvas.width=Math.round(w*d);fxCanvas.height=Math.round(h*d);
+ pen.setTransform(d,0,0,d,0,0);
+}
+new ResizeObserver(fitFx).observe(fxCanvas);
 function shootEffect(t,m){
- const effect=document.createElement('div');
- effect.className='bullet';
- effect.textContent=t.type==='archer'?'➶':t.type==='magic'?'✨':'💥';
- const map=$('map');
- effect.style.left=t.x+'%';effect.style.top=t.y+'%';
- effect.style.setProperty('--dx',(m.x-t.x)*map.clientWidth/100+'px');
- effect.style.setProperty('--dy',(routeY(m.x)-t.y)*map.clientHeight/100+'px');
- $('towerEffects').appendChild(effect);
- setTimeout(()=>effect.remove(),400);
+ if(!fxW)fitFx();
+ const color=hue[types.indexOf(t.type)];
+ bursts.push({x:t.x,y:t.y,u:m.x,v:routeY(m.x),kind:t.type,color,lv:t.lv,power:t.damage,kill:m.hp<=0,born:performance.now(),seed:Math.random()*6});
+ if(!reduced.matches){
+  towerSlots[t.index].el.querySelector('svg')?.animate([{filter:'brightness(2.5)',transform:'scale(1.18)'},{filter:'brightness(1)',transform:'scale(1)'}],{duration:205});
+  if(m.hp>0)m.el.animate([{filter:'brightness(2.6)'},{filter:'brightness(1)'}],{duration:240});
+ }
+ if(!frame)frame=requestAnimationFrame(paintFx);
+}
+function paintFx(now){
+ const g=pen;
+ g.clearRect(0,0,fxW,fxH);g.lineCap='round';g.lineJoin='round';
+ function line(pts,col,width){
+  g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(...pts[0]);
+  for(let j=1;j<pts.length;j++)g.lineTo(...pts[j]);
+  g.stroke();
+ }
+ function disc(x,y,r,col,stroke=0){
+  g.beginPath();g.arc(x,y,Math.max(0,r),0,Math.PI*2);
+  if(stroke){g.strokeStyle=col;g.lineWidth=stroke;g.stroke()}else{g.fillStyle=col;g.fill()}
+ }
+ const simple=reduced.matches,scale=Math.min(1.25,Math.max(.7,fxW/540));
+ bursts=bursts.filter(s=>now-s.born<850);
+ for(const s of bursts){
+  const age=Math.max(0,now-s.born),x=fxW*s.x/100,y=fxH*s.y/100,u=fxW*s.u/100,v=fxH*s.v/100;
+  const dx=u-x,dy=v-y,len=Math.hypot(dx,dy)||1,px=dy/len,py=-dx/len;
+  const magic=s.kind==='magic',heavy=s.kind==='cannon',delay=simple?0:magic?55:heavy?240:145;
+  const p=Math.min(1,age/(delay||1)),a=(age-delay)/(850-delay),c=s.color;
+  const point=(k,w=0)=>[x+dx*k+px*w,y+dy*k+py*w-(heavy?Math.sin(k*Math.PI)*Math.min(36,fy()):0)];
+  function fy(){return Math.min(y,v)*.66}
+  g.save();g.globalCompositeOperation='lighter';
+  if(!simple&&age<delay+140){
+   g.globalAlpha=Math.min(1,(delay+140-age)/140);
+   disc(x,y,(1-p)*10+3,c);
+   if(magic){
+    const bolts=[1,-1];
+    for(const sign of bolts){
+     const arc=Array.from({length:13},(_,i)=>point(i/12,Math.sin(i*Math.PI/12)*Math.sin(i*13.9+s.seed+Math.floor(age/44))*sign*11));
+     line(arc,c+'45',9);line(arc,c,3);line(arc,'#ffffff',1.2);
+    }
+    disc(x,y,12+age*.04,c,1.5);
+   }else if(heavy){
+    const arc=Array.from({length:12},(_,i)=>point(p*i/11));
+    line(arc,'#ff633980',7);line(arc,'#ffd34c',2.5);
+    const [bx,by]=point(p);disc(bx,by,8,'#ff7b33');disc(bx,by,4,'#fff9af');
+   }else{
+    for(const w of [-1,0,1]){
+     const k=w*5*Math.sin(p*Math.PI);
+     line([point(Math.max(0,p-.65),k),point(p,k)],c+'66',4);
+     line([point(Math.max(0,p-.32),k),point(p,k)],w?c:'#ffffff',2);
+    }
+    const tip=point(p);line([point(p-9/len,5),tip,point(p-9/len,-5)],'#fff',2);
+   }
+  }
+  if(a>=0){
+   const r=scale*(heavy?43:magic?32:23)*(1+.12*(s.lv-1));
+   g.globalAlpha=Math.max(0,1-a);
+   if(!simple){
+    disc(u,v,r*(1-a)*.62,c+'50');disc(u,v,r*(1-(1-a)**3),c,3*(1-a));
+    if(heavy||s.kill)disc(u,v,r*1.3*Math.sqrt(a),'#ffbf66',2*(1-a));
+    for(let j=0;j<(s.kill?18:10);j++){
+     const theta=j*2.4+s.seed,dist=r*(.2+Math.sqrt(a))*(.6+(j%4)*.24);
+     const at=d=>[u+Math.cos(theta)*d,v+Math.sin(theta)*d+13*a*a];
+     line([at(dist*.74),at(dist)],j%2?c:'#fff',2*(1-a));
+    }
+   }
+   g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,(1-a)*3);
+   g.textAlign='center';g.font='900 '+Math.round(Math.max(14,17*scale))+'px system-ui';
+   const tx=Math.max(37,Math.min(fxW-37,u)),ty=Math.max(18,v-13-(simple?0:35*a));
+   g.lineWidth=4;g.strokeStyle='#080d25';g.fillStyle=s.kill?'#ffdf69':'#fff';
+   const msg='−'+s.power+(s.kill?'  +5金':'');
+   g.strokeText(msg,tx,ty);g.fillText(msg,tx,ty);
+  }
+  g.restore();
+ }
+ frame=bursts.length?requestAnimationFrame(paintFx):0;
+}
+let attacks=0,received=0,alertTimer=0;
+function incoming(ps,key){
+ return roster.reduce((sum,k)=>sum+(k===key?0:(ps[k]?.attacks||0)),0);
+}
+// 速度以全場時間計算，場上和新生敵人同步套用。
+function pace(ms){
+ return .60+Math.min(1,Math.max(0,ms/MAIN));
+}
+function factor(ms,count){
+ return pace(ms)*(1+.2*round)*(1+.05*count);
+}
+function speedHUD(){
+ const elapsed=clock()-startAt;
+ $('pace').textContent='敵速 ×'+factor(elapsed,received).toFixed(2);
+ $('pressure').textContent='受擊 +'+received*5+'%';
+ $('sent').textContent='送出 +'+attacks*5+'%';
+ $('streak').textContent='連答 '+(combo>0&&combo%3===0?'3':combo%3)+'/3';
+ $('power').style.width=(combo>0&&combo%3===0?100:(combo%3)*100/3)+'%';
+}
+function flashAttack(text,hit){
+ const chip=$('attackAlert');
+ clearTimeout(alertTimer);
+ chip.textContent=text;chip.hidden=false;chip.classList.toggle('hit',hit);
+ if(!reduced.matches){
+  chip.animate([{transform:'translateY(-6px) scale(.85)',opacity:.2},{transform:'translateY(0) scale(1)',opacity:1}],{duration:200});
+  $('map').animate([{boxShadow:'inset 0 0 38px '+(hit?'#ff375c':'#43fcde')},{boxShadow:'inset 0 0 0 transparent'}],{duration:650});
+ }
+ alertTimer=setTimeout(()=>chip.hidden=true,2100);
 }
 
-// ==========================================
-// 5. 即時同步
-// ==========================================
-// 所有人使用相同的出怪時間、速度與生命。
-function wave(n){return {x:4,hp:Math.ceil((40+5*Math.floor(n/5))*(1+.3*round)),speed:(.35+(n*7%13)/100)*(1+.2*round)}}
+function wave(n){return {x:4,hp:Math.ceil((40+5*Math.floor(n/5))*(1+.3*round)),speed:.41}}
 function runCPU(ms){
  const b=cpu;
  if(ms>=b.next){
   b.questions++;
   b.next=ms+[12000,8500,5500][level]+rand(0,1500);
   if(Math.random()<[.53,.76,.93][level]){
-   b.correct++;b.combo++;b.gold+=30+(b.combo%3===0?20:0);
+   b.correct++;b.combo++;if(b.combo%3===0)b.attacks++;b.gold+=30+(b.combo%3===0?20:0);
   }else b.combo=0;
   const plan=['archer','archer','magic','cannon','magic','archer','cannon','archer'];
   const i=b.army.length,order=[0,2,1,3,4,6,5,7];
@@ -1004,7 +1121,7 @@ function runCPU(ms){
   paintBot();
  }
  for(const m of b.enemies){
-  m.x+=m.speed;
+  m.x+=m.speed*factor(clock()-startAt,attacks);
   if(m.x>=94){b.hp=Math.max(0,b.hp-12);m.hp=0;paintBot()}
  }
  for(const t of b.army){
@@ -1018,11 +1135,14 @@ function runCPU(ms){
  if(!b.hp)endLocalGame();
 }
 function paintBot(){
- const {hp,gold,kills,combo,correct}=cpu;
- lastSnapshot.players.p2={hp,gold,kills,combo,correct};drawBoard();
+ const {hp,gold,kills,combo,correct,attacks}=cpu;
+ lastSnapshot.players.p2={hp,gold,kills,combo,correct,attacks};drawBoard();
 }
 function drawBoard(){
  const ps=lastSnapshot.players;
+ const total=incoming(ps,me());
+ if(total>received&&!finished)flashAttack('⚠ 敵軍加速！累計 +'+total*5+'%',true);
+ received=total;speedHUD();
  for(const k of roster){
   const p=ps[k],el=$('card'+k);
   if(!el)continue;
@@ -1031,12 +1151,12 @@ function drawBoard(){
   el.querySelector('small').textContent='金 '+p.gold+'　殺 '+p.kills;
  }
  $('opponentInfo').textContent=roster.map(k=>{
-  const p=ps[k];return label(k)+'　答對 '+p.correct+'　連擊 '+p.combo+'　擊殺 '+p.kills+(solo&&k==='p2'?'　建塔 '+cpu.army.length:'');
+  const p=ps[k];return label(k)+'　答對 '+p.correct+'　連擊 '+p.combo+'　擊殺 '+p.kills+'　敵速加成 +'+incoming(ps,k)*5+'%'+(solo&&k==='p2'?'　建塔 '+cpu.army.length:'');
  }).join('\n');
  $('wallet').textContent='金幣 '+gold+' · 連擊 '+combo;
 }
 function updateLocalStats(){
- const p={hp,gold,kills,combo,correct:correctCount};
+ const p={hp,gold,kills,combo,attacks,correct:correctCount};
  Object.assign(lastSnapshot.players[me()],p);drawBoard();
  if(!solo&&!finished)roomRef.child('players/'+me()).update(p).catch(()=>{$('feedback').textContent='同步失敗，請檢查連線。'});
 }
@@ -1054,7 +1174,7 @@ function endLocalGame(){
  stopPlay();
  $('feedback').textContent=hp?'正在核對本輪戰績…':'城堡失守，等待其他玩家完成…';
  if(solo){checkRound();return}
- const p={hp,gold,kills,combo,correct:correctCount};
+ const p={hp,gold,kills,combo,attacks,correct:correctCount};
  roomRef.child('players/'+me()).update({...p,['rounds/'+roundKey()]:points(p)}).catch(()=>{
   $('feedback').textContent='本輪戰績未送出，請檢查網路。';
  });
@@ -1101,6 +1221,7 @@ function checkRound(){
 function runTimers(){
  gameLoop=setInterval(updateGame,100);
  gameTimer=setInterval(()=>{
+  speedHUD();
   remaining=Math.max(0,Math.ceil((deadline-clock())/1000));
   $('countdown').textContent=remaining;
   if(!remaining)endLocalGame();
