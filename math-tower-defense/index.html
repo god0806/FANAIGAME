@@ -581,13 +581,13 @@ function makeEquation(){
   const c=type===3?(x+b)/k:k*(x+b);
   A=1; B=b; C=x+b;
   eq=(type===3?'':k)+'(x'+add(b)+')'+(type===3?' ÷ '+k:'')+' = '+c;
-  step='x'+add(b)+' = '+C;
+  step='x'+add(b)+' = '+wrap(c)+(type===3?' × ':' ÷ ')+wrap(k)+' = '+C;
   errors.push([c-b,'先把括號外的乘除消去。']);
   if(type===4)errors.push([(c-b)/k,'分配律要乘到括號內的每一項。']);
  }else eq=term(a)+add(b)+' = '+C;
  const rhs=C-B;
  if(!step)step=term(A)+' = '+rhs;
- const hint=step+'，x = '+(A===1?'':wrap(rhs)+' ÷ '+wrap(A)+' = ')+x;
+ const hint=A===1&&B===0?step:step+'，x = '+(A===1?'':wrap(rhs)+' ÷ '+wrap(A)+' = ')+x;
  errors.unshift([(C+B)/A,'常數移到等號另一邊要變號。']);
  errors.push([C/A,'別漏掉左邊的常數。'],[rhs,'最後要除以 x 的係數。']);
  return {equation:eq,answer:x,errors,hint,type};
