@@ -343,7 +343,7 @@ body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12
 </div>
 <button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
 <div id="seats"></div><button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="leave()">返回大廳</button></section>
-<div id="message" role="status">每連答對 3 題，所有對手的敵速 +5%，可無限累加。<br>120 秒比生命、擊殺、答對題數。第一名同分時，每次加賽 30 秒，敵速與血量逐輪提高。</div></main>
+<div id="message" role="status">每連答對 3 題，所有對手的敵速 +5%，可無限累加。<br>排名先比擊殺數，再比答對題數，最後比剩餘血量。120 秒結束時，若第一名三項皆同分，每次加賽 30 秒，敵速與血量逐輪提高。</div></main>
 <main id="battle" hidden>
 <section class="stats" id="board"></section>
 
@@ -1163,7 +1163,7 @@ function drawBoard(){
   el.querySelector('small').textContent='金 '+p.gold+'　殺 '+p.kills;
  }
  $('opponentInfo').textContent=roster.map(k=>{
-  const p=ps[k];return label(k)+'　答對 '+p.correct+'　連擊 '+p.combo+'　擊殺 '+p.kills+'　敵速加成 +'+incoming(ps,k)*5+'%'+(solo&&k==='p2'?'　建塔 '+cpu.army.length:'');
+  const p=ps[k];return label(k)+'　擊殺 '+p.kills+'　答對 '+p.correct+'　連擊 '+p.combo+'　敵速加成 +'+incoming(ps,k)*5+'%'+(solo&&k==='p2'?'　建塔 '+cpu.army.length:'');
  }).join('\n');
  $('wallet').textContent='金幣 '+gold+' · 連擊 '+combo;
 }
@@ -1175,6 +1175,15 @@ function updateLocalStats(){
 const MAIN=120000, EXTRA=30000;
 let round=0, contenders=[], rankings={}, deadline=0, ended=false, questionDelay, poll;
 const points=p=>p.hp*10000000+p.kills*10000+p.correct;
+// 保留 Firebase 原始戰績格式，勝負與排名統一依擊殺、答對、剩餘血量判定。
+function unpack(v){
+ return {kills:Math.floor(v%10000000/10000),correct:v%10000,hp:Math.floor(v/10000000)};
+}
+function compareScores(a,b){
+ if(a<0||b<0)return a-b;
+ const x=unpack(a),y=unpack(b);
+ return x.kills-y.kills||x.correct-y.correct||x.hp-y.hp;
+}
 const roundKey=()=> 'r'+round;
 function stopPlay(){
  finished=true;matchStarted=false;questionLocked=true;
@@ -1204,7 +1213,7 @@ function checkRound(){
   if(v===undefined&&!p.gone&&clock()<deadline+8000)return;
   scores[k]=v??-1;
  }
- const max=Math.max(...Object.values(scores));
+ const max=Object.values(scores).reduce((best,v)=>compareScores(v,best)>0?v:best,-1);
  const leaders=contenders.filter(k=>scores[k]===max&&max>=0);
  for(const k of contenders)rankings[k]={round,value:scores[k]};
  if(leaders.length<2){results(leaders[0]);return}
@@ -1241,11 +1250,12 @@ function runTimers(){
 }
 function results(winner){
  ended=true;stopPlay();clearInterval(poll);
- const order=[...roster].sort((a,b)=>rankings[b].round-rankings[a].round||rankings[b].value-rankings[a].value);
+ const order=[...roster].sort((a,b)=>rankings[b].round-rankings[a].round||compareScores(rankings[b].value,rankings[a].value));
  $('endTitle').textContent=!winner?'連線中斷':winner===me()?'恭喜獲勝！':label(winner)+' 獲勝！';
  $('endText').textContent=(round?'延長賽第 '+round+' 輪決勝\n':'')+order.map((k,i)=>{
   const v=rankings[k].value;
-  return v<0?label(k)+'　未完成':(i+1)+'. '+label(k)+'　生命 '+Math.floor(v/10000000)+'　擊殺 '+Math.floor(v%10000000/10000)+'　答對 '+v%10000;
+  const p=unpack(v);
+  return v<0?label(k)+'　未完成':(i+1)+'. '+label(k)+'　擊殺 '+p.kills+'　答對 '+p.correct+'　剩餘血量 '+p.hp;
  }).join('\n');
  $('overlay').classList.add('show');
  if(roomRef)roomRef.off();
