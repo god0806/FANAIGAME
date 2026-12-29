@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>數學塔防大作戰</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap');
 
 *{box-sizing:border-box}
 body{
@@ -232,52 +231,42 @@ body{min-height:100dvh}
 #equation{font-size:18px}.tower-btn{font-size:12px}.q-label{font-size:12px}.option{font-size:16px}
 }
 @media(max-width:359px){.stat{padding:4px}.stat h3,.values{font-size:12px}.tower-btn{font-size:12px}.option{font-size:14px}}
+select{font:inherit;color:white;background:#0b1e36;border:1px solid #557da6;border-radius:9px;padding:10px}
+#seats,#board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#seats span,.score{background:#152b46;padding:8px;border-radius:10px;font-size:14px}
+.score{border:1px solid var(--team);color:var(--team);font-weight:bold}
+.score b{float:right;color:white}.score small{color:#ffdf85;display:block;font-size:13px}
+.score i{display:block;height:5px;background:var(--team);border-radius:5px}
+.score div{background:#061422;margin:5px 0;border-radius:5px}
+#opponentInfo,#endText{white-space:pre-line;line-height:1.9}
+.modal{max-height:94dvh;overflow:auto;padding:16px}
+#countdown{font-family:monospace}
+@media(max-width:539px){#board{grid-template-columns:1fr 1fr!important;gap:4px}.score{padding:3px 6px;font-size:12px}.score small{font-size:11px}.score div{margin:2px 0}.arena-head{font-size:12px}#modes>div{padding:14px}}
+@media(max-height:540px) and (min-width:540px){.score{padding:3px 5px;font-size:12px}.score small{display:none}.score div{margin:3px 0}.arena-head{font-size:11px}#modes{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div class="app">
 <main id="lobby">
-<header><div class="sub">MATH TOWER DEFENSE</div><h1>🏰 數學塔防大作戰</h1>雙人對戰　·　解題賺金幣，建塔守城</header>
-<div id="choose" class="connection">
-<div><small>01　／　房主</small><h2>建立新房間</h2><p>取得六位代碼，分享給同學。兩人到齊後，由你開始對戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
+<header><div class="sub">MATH TOWER DEFENSE</div><h1>🏰 數學塔防大作戰</h1>解題賺金幣，建塔守城</header>
+<div id="modes" class="connection">
+<div><small>單機模式　／　1 人</small><h2>🤖 挑戰電腦</h2><label for="difficulty">電腦難度</label><select id="difficulty"><option value="0">初階</option><option value="1" selected>中階</option><option value="2">進階</option></select><button class="btn blue" onclick="startSolo()">與電腦對戰</button></div>
+<div><small>多人模式　／　2–4 人</small><h2>⚔️ 好友對戰</h2><p>建立房間或輸入同學的六位代碼。兩人就能開戰，最多四人同場。</p><button class="btn red" onclick="onlineMode()">多人連線</button></div></div>
+<div id="choose" class="connection" hidden>
+<div><small>01　／　房主</small><h2>建立新房間</h2><p>取得六位代碼，分享給同學。有 2～4 人時，由你開始對戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
 <div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
 </div>
-<section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
-<button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="location.reload()">返回大廳</button></section>
-<div id="message" role="status">雙方各用一台裝置，或在不同分頁開啟遊戲。</div></main>
+<button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
+<div id="seats"></div><button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="leave()">返回大廳</button></section>
+<div id="message" role="status">120 秒比生命、擊殺、答對題數。第一名同分時，每次加賽 30 秒，敵速與血量逐輪提高。</div></main>
 <main id="battle" hidden>
-<section class="stats">
- <div class="stat">
-  <h3>🔵 P1 藍色城堡</h3>
-  <div class="values">
-   <span>生命 <b id="hp1">100</b></span>
-   <span>金幣 <b id="gold1">100</b></span>
-  </div>
-  <div class="bar"><div class="fill" id="bar1"></div></div>
-  <div class="values" style="margin-top:7px">
-   <span>擊殺 <b id="kills1">0</b></span>
-   <span>連擊 <b id="combo1">0</b></span>
-  </div>
- </div>
- <div class="stat red">
-  <h3>🔴 P2 紅色城堡</h3>
-  <div class="values">
-   <span>生命 <b id="hp2">100</b></span>
-   <span>金幣 <b id="gold2">100</b></span>
-  </div>
-  <div class="bar"><div class="fill" id="bar2"></div></div>
-  <div class="values" style="margin-top:7px">
-   <span>擊殺 <b id="kills2">0</b></span>
-   <span>連擊 <b id="combo2">0</b></span>
-  </div>
- </div>
-</section>
+<section class="stats" id="board"></section>
 
 <!-- 戰場 -->
 <section class="panel arena">
  <div class="arena-head">
-  <b><span id="side"></span>　防守地圖</b>
-  <span>剩餘時間：<b id="countdown">120</b>s</span>
+  <b><span id="side"></span>　<span id="wallet"></span></b>
+  <span><span id="phase">剩餘時間：</span><b id="countdown">120</b>s</span>
  </div>
  <div class="map" id="map">
   <div class="path"></div>
@@ -313,8 +302,8 @@ body{min-height:100dvh}
  <div id="answerExplain" class="small" style="margin-top:10px"></div>
 </section>
 
-<details><summary>對手戰況與戰鬥紀錄</summary><section class="panel">
- <h3>📡 對手即時戰況</h3>
+<details><summary>全員戰況與戰鬥紀錄</summary><section class="panel">
+ <h3>📡 全員即時戰況</h3>
  <div id="opponentInfo">尚未連線</div>
 </section>
 
@@ -336,9 +325,9 @@ body{min-height:100dvh}
 </div>
 
 <!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
 // ==========================================
@@ -369,7 +358,7 @@ let selected=null;
 let monsters=[];
 let towers=[];
 let towerSlots=[];
-let spawnClock=0;
+let spawnClock=0,waveIndex=0,ticks=0;
 let gameTimer=null;
 let gameLoop=null;
 let questionTimer=null;
@@ -410,13 +399,17 @@ function initSlots(){
 }
 initSlots();
 
+function onlineMode(){
+ $('modes').hidden=true;$('choose').hidden=false;$('returnMode').hidden=false;
+ message('每人使用一台裝置，房主可在 2～4 人時開始。');
+}
 async function enterRoom(action){
  const buttons=document.querySelectorAll('#choose button');
  if(buttons[0].disabled)return;
  buttons.forEach(b=>b.disabled=true);
  message('連線中…');
  try{await action();if(connected){
- $('choose').hidden=true;$('wait').hidden=false;$('startBtn').hidden=player!==1;
+ $('returnMode').hidden=true;$('choose').hidden=true;$('wait').hidden=false;$('startBtn').hidden=player!==1;
  $('roomInput').blur();window.scrollTo(0,0);
  }}finally{buttons.forEach(b=>b.disabled=false)}
 }
@@ -441,97 +434,77 @@ function randomCode(){
  return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>(n%36).toString(36)).join("").toUpperCase();
 }
 
+let solo=false,correctCount=0,offset=0,roster=[],cpu=null,level=1;
+const seats=['p1','p2','p3','p4'],colors=['#61c7ff','#ff8496','#71ecb3','#d6a1ff'];
+const me=()=>seats[player-1], clock=()=>Date.now()+offset;
+const initial=()=>({uid,hp:100,gold:100,kills:0,combo:0,correct:0});
+function label(k){return solo&&k==='p2'?'電腦':k.toUpperCase()+(k===me()?' 我':'')}
+function startSolo(){
+ solo=true;player=1;level=Number($('difficulty').value);
+ roster=['p1','p2'];lastSnapshot={players:{p1:initial(),p2:initial()}};
+ cpu={...initial(),army:[],enemies:[],next:2500,questions:0};
+ matchStarted=true;startAt=clock();startLocalGame();
+}
+async function seatReady(){
+ connected=true;
+ $('roomCode').textContent=room;
+ $('role').textContent=' · P'+player+(player===1?' 房主':'');
+ db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
+ db.ref('.info/connected').on('value',s=>{
+  if(s.val()&&!finished)roomRef.child('players/'+me()+'/gone').onDisconnect().set(true).catch(()=>{});
+ });
+ roomRef.on('value',s=>receive(s.val()),()=>message('已失去房間連線，請返回大廳。'));
+}
+async function leave(){
+ if(roomRef&&connected&&!matchStarted)await Promise.race([roomRef.child('players/'+me()+'/gone').set(true).catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);
+ location.reload();
+}
 async function createRoom(){
  if(!await connectFirebase())return;
- if(connected)return message('已連線，如需更換房間請重新整理。');
- room=randomCode();
- player=1;
- roomRef=db.ref('rooms/'+room);
-
+ room=randomCode();player=1;roomRef=db.ref('matches/'+room);
  try{
-  await roomRef.set({
-   status:'waiting',
-   createdAt:firebase.database.ServerValue.TIMESTAMP,
-   players:{
-    p1:{
-     uid:uid,hp:100,gold:100,kills:0,combo:0,
-     alive:true
-    }
-   }
-  });
-  connected=true;
-  $('roomCode').textContent=room;
-  $('role').textContent='（玩家一）';
-  message('房間建立成功！請將房間代碼提供給另一位玩家。');
-  listenRoom();
- }catch(e){message('建立失敗：'+e.message)}
+  await roomRef.set({status:'waiting',createdAt:firebase.database.ServerValue.TIMESTAMP,players:{p1:initial()}});
+  await seatReady();
+ }catch(e){message('建房失敗，請重試。')}
 }
-
 async function joinRoom(){
- if(!await connectFirebase())return;
  const code=$('roomInput').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{6}$/.test(code)){
-  message('請輸入正確的六位房間代碼。');
+ if(!/^[A-Z0-9]{6}$/.test(code))return message('請輸入六位英數代碼。');
+ if(!await connectFirebase())return;
+ const ref=db.ref('matches/'+code);
+ try{
+  const data=(await ref.once('value')).val();
+  if(!data||data.status!=='waiting'||data.players.p1.gone)return message('房間已關閉或已開始。');
+  for(const key of seats.slice(1)){
+   if(data.players[key]&&!data.players[key].gone)continue;
+   try{await ref.child('players/'+key).set(initial())}catch(e){continue}
+   room=code;player=Number(key[1]);roomRef=ref;await seatReady();return;
+  }
+  message('房間已滿（最多 4 人）或已開始。');
+ }catch(e){message('找不到房間，或對戰已開始。')}
+}
+function receive(data){
+ if(!data)return;
+ lastSnapshot=data;
+ const active=seats.filter(k=>data.players[k]&&!data.players[k].gone);
+ if(data.status==='waiting'){
+  $('seats').innerHTML=seats.map((k,i)=>'<span style="color:'+colors[i]+'">'+k.toUpperCase()+'<br>'+(active.includes(k)?k===me()?'我':i?'就位':'房主':'空位')+'</span>').join('');
+  const closed=!active.includes('p1');
+  $('startBtn').disabled=closed||player!==1||active.length<2;
+  message(closed?'房主已離開，請返回大廳。':active.length+' / 4 人就位　'+(player!==1?'等待房主開始':active.length===1?'請分享房間代碼':active.length===4?'房間已滿，可以開始':'可直接開始或等待同學'));
   return;
  }
- if(connected)return message('已連線，如需更換房間請重新整理。');
- const ref=db.ref('rooms/'+code);
-
- try{
-  const snap=await ref.once('value').catch(()=>{throw Error('房間不存在、已滿或已逾時。')});
-  const data=snap.val();
-  if(!data){
-   message('找不到這個房間。');
-   return;
-  }
-  if(data.status!=='waiting'||data.players?.p2){
-   message('房間已滿或遊戲已開始。');
-   return;
-  }
-  await ref.child('players/p2').set({
-   uid:uid,hp:100,gold:100,kills:0,combo:0,alive:true
-  });
-  room=code;
-  player=2;
-  roomRef=ref;
-  connected=true;
-  $('roomCode').textContent=room;
-  $('role').textContent='（玩家二）';
-  message('成功加入房間！等待玩家一開始遊戲。');
-  listenRoom();
- }catch(e){message('加入失敗：'+e.message)}
+ if(!matchStarted&&!finished){
+  roster=active;startAt=data.startAt;matchStarted=true;startLocalGame();
+ }
+ drawBoard();
+ checkRound();
 }
-
-function listenRoom(){
- if(listener)roomRef.off('value',listener);
-
- listener=roomRef.on('value',snap=>{
-  const data=snap.val();
-  if(!data)return;
-  lastSnapshot=data;
-
-  const p1=data.players?.p1;
-  const p2=data.players?.p2;
-
-  if(p1&&p2&&data.status==='waiting'){
-   $('startBtn').disabled=(player!==1);
-   message(player===1?'兩位玩家已就位！可以開始遊戲。':'兩位玩家已就位！等待玩家一開始。');
-  }
-
-  if(data.status==='playing'&&!matchStarted&&!finished){
-   matchStarted=true;
-   startAt=data.startAt;
-   startLocalGame();
-  }
-
-  if(data.status==='finished'&&!$('overlay').classList.contains('show')){
-   showResult(data.winner,data.reason);
-  }
-
-  renderOpponent(data);
-  renderSharedStats(data);
-  if(player===1 && matchStarted && data.players?.p2?.alive===false)endLocalGame();
- });
+async function startMatch(){
+ if(player!==1||$('startBtn').disabled)return;
+ $('startBtn').disabled=true;
+ try{await roomRef.update({status:'playing',startAt:firebase.database.ServerValue.TIMESTAMP})}
+ catch(e){message('請確認至少有兩位玩家在線。');location.reload()}
 }
 
 async function copyRoom(){
@@ -542,27 +515,11 @@ async function copyRoom(){
  }catch(e){message('請手動記下房間代碼：'+room)}
 }
 
-async function startMatch(){
- if(player!==1||!roomRef)return;
- const snap=await roomRef.once('value');
- const data=snap.val();
- if(!data?.players?.p2){
-  message('等待第二位玩家加入。');
-  return;
- }
- if(data.status!=='waiting')return;
-
- const start=Date.now();
- await roomRef.update({
-  status:'playing',
-  startAt:start
- });
-}
-
 function startLocalGame(){
  $('lobby').hidden=true;$('battle').hidden=false;
- $('side').textContent=player===1?'🔵 P1':'🔴 P2';
- document.querySelectorAll('.stat h3').forEach((el,i)=>el.textContent+=' · '+(i+1===player?'我方':'對手'));
+ $('side').textContent=solo?'單機':me().toUpperCase();
+ $('board').style.gridTemplateColumns='repeat('+roster.length+',1fr)';
+ $('board').innerHTML=roster.map(k=>'<div class="score" id="card'+k+'" style="--team:'+colors[seats.indexOf(k)]+'"><b></b>'+label(k)+'<div><i></i></div><small></small></div>').join('');
  window.scrollTo(0,0);
  gold=100;hp=100;kills=0;combo=0;
  monsters=[];towers=[];
@@ -578,14 +535,14 @@ function startLocalGame(){
  log('⚔️ 戰鬥開始！解題賺取金幣，建立防禦塔！');
  message('遊戲開始！保護你的城堡！');
 
- gameLoop=setInterval(updateGame,100);
- gameTimer=setInterval(()=>{
-  if(!matchStarted||finished)return;
-  remaining=Math.max(0,Math.ceil((startAt+120000-Date.now())/1000));
-  $('countdown').textContent=remaining;
-  if(remaining<=0)endLocalGame();
- },250);
-
+ contenders=[...roster];deadline=startAt+MAIN;
+ poll=setInterval(()=>{
+  if(finished&&!ended){
+   $('countdown').textContent=Math.max(0,Math.ceil((deadline-clock())/1000));
+   checkRound();
+  }
+ },350);
+ runTimers();
  spawnClock=0;
  newQuestion();
  updateLocalStats();
@@ -698,7 +655,7 @@ function newQuestion(){
    $('feedback').textContent='⏰ 時間到！這題沒有獲得金幣。';
    $('answerExplain').textContent=`正確答案：x = ${question.answer}`;
    updateLocalStats();
-   setTimeout(newQuestion,1700);
+   questionDelay=setTimeout(newQuestion,1700);
   }
  },1000);
 }
@@ -721,7 +678,7 @@ function answerQuestion(index,value,options){
  });
 
  if(correct){
-  combo++;
+  correctCount++;combo++;
   const bonus=combo%3===0?20:0;
   gold+=30+bonus;
   $('feedback').textContent=`🎉 答對！獲得 ${30+bonus} 金幣！${bonus?'連續答對三題，額外獎勵20金幣！':''}`;
@@ -736,7 +693,7 @@ function answerQuestion(index,value,options){
   `解題提示：將含 x 的項移到同一側，常數移到另一側，再除以 x 的係數。`;
 
  updateLocalStats();
- setTimeout(newQuestion,2000);
+ questionDelay=setTimeout(newQuestion,2000);
 }
 
 // ==========================================
@@ -801,16 +758,15 @@ function spawnMonster(){
  el.textContent=rand(0,2)===0?'👾':rand(0,1)===0?'👹':'🧟';
  map.appendChild(el);
 
- monsters.push({
-  el,x:4,hp:40+Math.floor(qNumber/5)*5,
-  maxHp:40+Math.floor(qNumber/5)*5,
-  speed:0.35+Math.random()*.13
- });
+ const n=++waveIndex;
+ monsters.push({el,...wave(n)});
+ if(solo)cpu.enemies.push(wave(n));
 }
 
 function updateGame(){
  if(!matchStarted||finished)return;
 
+ ticks+=100;
  spawnClock+=100;
  if(spawnClock>=4300){
   spawnClock=0;
@@ -835,7 +791,10 @@ function updateGame(){
   }
  });
 
- const now=Date.now();
+ if(finished)return;
+ if(solo)runCPU(ticks);
+ if(finished)return;
+ const now=ticks;
  towers.forEach(t=>{
   if(now-t.lastShot<t.rate)return;
 
@@ -874,129 +833,134 @@ function shootEffect(t,m){
 // ==========================================
 // 5. 即時同步
 // ==========================================
-let syncBusy=false,syncAgain=false;
+// 所有人使用相同的出怪時間、速度與生命。
+function wave(n){return {x:4,hp:Math.ceil((40+5*Math.floor(n/5))*(1+.3*round)),speed:(.35+(n*7%13)/100)*(1+.2*round)}}
+function runCPU(ms){
+ const b=cpu;
+ if(ms>=b.next){
+  b.questions++;
+  b.next=ms+[12000,8500,5500][level]+rand(0,1500);
+  if(Math.random()<[.53,.76,.93][level]){
+   b.correct++;b.combo++;b.gold+=30+(b.combo%3===0?20:0);
+  }else b.combo=0;
+  const plan=['archer','archer','magic','cannon','magic','archer','cannon','archer'];
+  const i=b.army.length,t=towerData[plan[i]];
+  if(t&&b.gold>=t.cost){b.army.push({...t,x:[22,62,42,82,22,62,42,82][i],ready:0});b.gold-=t.cost}
+  paintBot();
+ }
+ for(const m of b.enemies){
+  m.x+=m.speed;
+  if(m.x>=94){b.hp=Math.max(0,b.hp-12);m.hp=0;paintBot()}
+ }
+ for(const t of b.army){
+  if(ms<t.ready)continue;
+  const m=b.enemies.find(e=>e.hp>0&&Math.abs(e.x-t.x)*10<t.range);
+  if(!m)continue;
+  t.ready=ms+t.rate;m.hp-=t.damage;
+  if(m.hp<=0){b.kills++;b.gold+=5;paintBot()}
+ }
+ b.enemies=b.enemies.filter(m=>m.hp>0);
+ if(!b.hp)endLocalGame();
+}
+function paintBot(){
+ const {hp,gold,kills,combo,correct}=cpu;
+ lastSnapshot.players.p2={hp,gold,kills,combo,correct};drawBoard();
+}
+function drawBoard(){
+ const ps=lastSnapshot.players;
+ for(const k of roster){
+  const p=ps[k],el=$('card'+k);
+  if(!el)continue;
+  el.querySelector('b').textContent=p.gone?'離線':p.hp+' HP';
+  el.querySelector('i').style.width=(p.gone?0:p.hp)+'%';
+  el.querySelector('small').textContent='金 '+p.gold+'　殺 '+p.kills;
+ }
+ $('opponentInfo').textContent=roster.map(k=>{
+  const p=ps[k];return label(k)+'　答對 '+p.correct+'　連擊 '+p.combo+'　擊殺 '+p.kills+(solo&&k==='p2'?'　建塔 '+cpu.army.length:'');
+ }).join('\n');
+ $('wallet').textContent='金幣 '+gold+' · 連擊 '+combo;
+}
 function updateLocalStats(){
- $('hp'+player).textContent=hp;
-
- if(player===1){
-  $('gold1').textContent=gold;
-  $('kills1').textContent=kills;
-  $('combo1').textContent=combo;
-  $('bar1').style.width=hp+'%';
- }else{
-  $('gold2').textContent=gold;
-  $('kills2').textContent=kills;
-  $('combo2').textContent=combo;
-  $('bar2').style.width=hp+'%';
- }
- syncStats();
+ const p={hp,gold,kills,combo,correct:correctCount};
+ Object.assign(lastSnapshot.players[me()],p);drawBoard();
+ if(!solo&&!finished)roomRef.child('players/'+me()).update(p).catch(()=>{$('feedback').textContent='同步失敗，請檢查連線。'});
 }
-
-async function syncStats(){
- if(!connected||!roomRef||(!matchStarted&&!finished))return;
- if(syncBusy){syncAgain=true;return}
- syncBusy=true;
- try{
-  const path=player===1?'p1':'p2';
-  await roomRef.child('players/'+path).update({
-   hp,gold,kills,combo,
-   alive:hp>0,
-   updatedAt:firebase.database.ServerValue.TIMESTAMP
-  });
- }catch(e){
-  console.warn('同步失敗',e);
- }
- syncBusy=false;
- if(syncAgain){syncAgain=false;await syncStats()}
+const MAIN=120000, EXTRA=30000;
+let round=0, contenders=[], rankings={}, deadline=0, ended=false, questionDelay, poll;
+const points=p=>p.hp*10000000+p.kills*10000+p.correct;
+const roundKey=()=> 'r'+round;
+function stopPlay(){
+ finished=true;matchStarted=false;questionLocked=true;
+ clearInterval(gameLoop);clearInterval(gameTimer);clearInterval(questionTimer);
+ clearTimeout(questionDelay);lockOptions();
 }
-
-function renderSharedStats(data){
- [1,2].forEach(n=>{
-  const p=data.players?.['p'+n];
-  if(!p)return;
-  $('hp'+n).textContent=p.hp??100;
-  $('gold'+n).textContent=p.gold??100;
-  $('kills'+n).textContent=p.kills??0;
-  $('combo'+n).textContent=p.combo??0;
-  $('bar'+n).style.width=(p.hp??100)+'%';
+function endLocalGame(){
+ if(finished||ended)return;
+ stopPlay();
+ $('feedback').textContent=hp?'正在核對本輪戰績…':'城堡失守，等待其他玩家完成…';
+ if(solo){checkRound();return}
+ const p={hp,gold,kills,combo,correct:correctCount};
+ roomRef.child('players/'+me()).update({...p,['rounds/'+roundKey()]:points(p)}).catch(()=>{
+  $('feedback').textContent='本輪戰績未送出，請檢查網路。';
  });
 }
-
-function renderOpponent(data){
- const other=player===1?2:1;
- const p=data.players?.['p'+other];
- if(!p){
-  $('opponentInfo').textContent='等待另一位玩家加入……';
+function checkRound(){
+ if(ended||!contenders.length)return;
+ const ps=lastSnapshot.players;
+ const key=roundKey();
+ const live=contenders.filter(k=>!ps[k].gone&&ps[k].hp>0);
+ if(!solo&&!finished&&live.length<=1&&(!round||clock()>deadline-EXTRA+1500)){endLocalGame();return}
+ if(!finished)return;
+ const scores={};
+ for(const k of contenders){
+  const p=ps[k],v=solo?points(p):p.rounds?.[key];
+  if(v===undefined&&!p.gone&&clock()<deadline+8000)return;
+  scores[k]=v??-1;
+ }
+ const max=Math.max(...Object.values(scores));
+ const leaders=contenders.filter(k=>scores[k]===max&&max>=0);
+ for(const k of contenders)rankings[k]={round,value:scores[k]};
+ if(leaders.length<2){results(leaders[0]);return}
+ contenders=leaders;
+ round++;
+ deadline=Math.max(deadline,clock())+EXTRA;
+ const participating=leaders.includes(me());
+ $('phase').textContent='延長 '+round+'　';
+ $('phase').style.color='#ff9e70';
+ const note='加賽 '+round+'｜敵速 +'+round*20+'%・血量 +'+round*30+'%';
+ $('feedback').textContent=note;
+ $('countdown').textContent=EXTRA/1000;
+ if(!participating){
+  $('equation').textContent='觀戰中';
+  $('answerExplain').textContent='爭冠：'+leaders.map(label).join('、');
+  $('options').replaceChildren();
   return;
  }
- $('opponentInfo').innerHTML=
-  `對手：${other===1?'藍色艦隊':'紅色艦隊'}<br>
-   城堡生命：${p.hp??100} HP<br>
-   剩餘金幣：${p.gold??100}<br>
-   消滅怪物：${p.kills??0}<br>
-   目前連擊：${p.combo??0}<br>
-   狀態：${p.alive===false?'城堡已失守':'防守中'}`;
+ // 保留既有防禦塔和金幣，清除上一輪殘敵。
+ monsters.forEach(m=>m.el.remove());monsters=[];spawnClock=0;
+ if(hp===0)hp=100;
+ if(solo){cpu.enemies=[];if(cpu.hp===0)cpu.hp=100;paintBot()}
+ finished=false;matchStarted=true;
+ updateLocalStats();newQuestion();spawnMonster();runTimers();
 }
-
-// ==========================================
-// 6. 遊戲結束
-// ==========================================
-async function endLocalGame(){
- if(finished)return;
- finished=true;
- matchStarted=false;
- clearInterval(gameLoop);
- clearInterval(gameTimer);
- clearInterval(questionTimer);
-
- await syncStats();
-
- if(!roomRef)return;
-
- // 由玩家一負責提交比賽結果
- if(player===1){
-  const snap=await roomRef.once('value');
-  const data=snap.val();
-  const p1=data.players?.p1;
-  const p2=data.players?.p2;
-  let winner=0;
-
-  if((p1?.hp??0)>(p2?.hp??0))winner=1;
-  else if((p2?.hp??0)>(p1?.hp??0))winner=2;
-  else if((p1?.kills??0)>(p2?.kills??0))winner=1;
-  else if((p2?.kills??0)>(p1?.kills??0))winner=2;
-
-  await roomRef.update({
-   status:'finished',
-   winner,
-   reason:'比賽時間結束或城堡失守'
-  });
- }else{
-  // 等待玩家一提交最後結果
-  setTimeout(async()=>{
-   const snap=await roomRef.once('value');
-   const data=snap.val();
-   if(data?.status==='finished'){
-    showResult(data.winner,data.reason);
-   }
-  },1500);
- }
+function runTimers(){
+ gameLoop=setInterval(updateGame,100);
+ gameTimer=setInterval(()=>{
+  remaining=Math.max(0,Math.ceil((deadline-clock())/1000));
+  $('countdown').textContent=remaining;
+  if(!remaining)endLocalGame();
+ },200);
 }
-
-function showResult(winner,reason){
- finished=true;
- matchStarted=false;
- clearInterval(gameLoop);
- clearInterval(gameTimer);
- clearInterval(questionTimer);
-
- const title=winner===0?'🤝 平手！':
-  winner===player?'🏆 恭喜獲勝！':'😢 對手獲勝！';
-
- $('endTitle').textContent=title;
- $('endText').textContent=
-  `${reason||'遊戲結束'}。你的城堡生命值：${hp}，消滅怪物：${kills}。`;
+function results(winner){
+ ended=true;stopPlay();clearInterval(poll);
+ const order=[...roster].sort((a,b)=>rankings[b].round-rankings[a].round||rankings[b].value-rankings[a].value);
+ $('endTitle').textContent=!winner?'連線中斷':winner===me()?'恭喜獲勝！':label(winner)+' 獲勝！';
+ $('endText').textContent=(round?'延長賽第 '+round+' 輪決勝\n':'')+order.map((k,i)=>{
+  const v=rankings[k].value;
+  return v<0?label(k)+'　未完成':(i+1)+'. '+label(k)+'　生命 '+Math.floor(v/10000000)+'　擊殺 '+Math.floor(v%10000000/10000)+'　答對 '+v%10000;
+ }).join('\n');
  $('overlay').classList.add('show');
+ if(roomRef)roomRef.off();
 }
 </script>
 </body>
