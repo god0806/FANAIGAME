@@ -173,40 +173,79 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
  .shop{gap:5px}
  .tower-btn{padding:9px 2px}
 }
+[hidden]{display:none!important}
+body{background:radial-gradient(ellipse at top,#1b3459,transparent 70%),#091426;color:#f6f8ff;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+button,summary{touch-action:manipulation}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffe395;outline-offset:2px}
+.app{max-width:1210px;padding:clamp(6px,1.3vw,16px)}
+#lobby{max-width:760px;margin:auto;min-height:94svh;display:grid;align-content:center;gap:16px}
+#lobby header{padding:0}.sub{font:700 11px system-ui;color:#83d5ff;letter-spacing:4px}
+#lobby h1{font-size:clamp(27px,5vw,44px);margin:8px 0 12px}
+.connection{gap:16px}.connection>div,#wait{padding:clamp(16px,3vw,30px);border:1px solid #406592;border-radius:20px;background:linear-gradient(145deg,#1b395d,#142540);display:flex;flex-direction:column;gap:12px}
+.connection>div+div{background:linear-gradient(145deg,#362c4c,#1d233f);border-color:#815373}
+.connection h2{font-size:22px;margin:0}.connection p{margin:0;color:#cadcf1;line-height:1.6;font-size:15px}
+.connection small{font:bold 12px system-ui;color:#8cdfff;letter-spacing:2px}.connection>div+div small{color:#ffaebc}
+.connection button{margin-top:auto;min-height:48px}.btn.blue{background:#66d1ff;color:#092240}.btn.red{background:#ff99aa;color:#39132c}
+#roomInput{text-transform:uppercase;letter-spacing:3px;font:700 18px monospace;text-align:center;min-width:0}
+#roomInput::placeholder{letter-spacing:0;font:16px system-ui}
+#message{text-align:center;margin:0;font-size:15px}
+#wait{text-align:center;justify-self:center;width:min(100%,480px);align-items:stretch}
+#roomCode{font:900 clamp(32px,8vw,50px) monospace;letter-spacing:5px;color:#ffdc77}
+#copy,#back{background:#243d5b;color:white}#back{font-size:14px}
+#battle{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);grid-template-areas:"s s" "a q" "t q" "d d";gap:10px}
+.stats{grid-area:s}.arena{grid-area:a}.store{grid-area:t}.question{grid-area:q}details{grid-area:d}
+#battle>*{margin:0;min-width:0}
+.stat{padding:8px 12px}.stat h3{font-size:15px;margin:0 0 4px}.values{font-size:14px}.values b{color:#ffdc77}.bar{height:6px;margin-top:4px}.stat .values:last-child{margin-top:3px!important}
+.arena{padding:8px;border:1px solid #589c80;background:radial-gradient(ellipse at center,#325c47,#143d38)}
+.arena-head{margin:0 4px;font-size:14px}
+.map{min-height:0;height:clamp(176px,36dvh,410px)}
+.path,.castle,.monster{top:50%;transform:translateY(-50%)}.monster{transform:translate(-50%,-50%);pointer-events:none;transition:left .1s linear}.castle{font-size:clamp(26px,4vw,44px)}
+.path{height:32px;border-width:3px}.path:before{top:12px}.slot{padding:0;color:#e4ffd5;width:clamp(42px,6vw,56px);height:clamp(42px,6vw,56px);cursor:pointer}
+.store{padding:8px}.shop{gap:6px}.tower-btn{padding:6px 1px;font-size:14px}.tower-btn strong{display:inline;font-size:18px;margin-right:4px}.tower-btn span{color:#ffdc77}
+#feedback{padding:4px 0 0;font-size:14px;min-height:24px}
+.question{display:flex;flex-direction:column;justify-content:center;padding:clamp(10px,2vw,26px)}
+.q-label{font-size:14px}.options{grid-template-columns:1fr 1fr;gap:10px}.option{min-height:clamp(48px,9dvh,86px);font-size:22px}
+#equation{font-size:clamp(22px,2.5vw,34px);margin:14px 0 22px;line-height:1.3}
+#answerExplain{font-size:14px;min-height:3em;color:#c5ddf5}
+details{color:#adc8ea;font-size:14px}summary{cursor:pointer;padding:6px}details .panel{margin:5px 0}
+@media(max-width:760px) and (orientation:portrait), (max-width:539px),(max-width:940px) and (min-height:900px){
+#battle{grid-template-columns:100%;grid-template-areas:"s" "a" "t" "q" "d";gap:6px}
+.app{max-width:760px}.stat{padding:5px 8px}.stat h3,.values{font-size:13px}.arena{padding:4px}
+#countdown{font-size:18px}.map{height:clamp(148px,30dvh,350px)}
+.store{padding:5px}.question{padding:8px}.tower-btn{padding:3px 0;min-height:48px}
+#equation{font-size:clamp(22px,6vw,30px);margin:5px 0 9px}.option{font-size:18px;min-height:46px;padding:6px 0}.options{gap:6px}
+#answerExplain{min-height:1.5em;margin-top:5px!important}#feedback{font-size:13px}
+}
+@media(max-width:600px){
+.connection{grid-template-columns:1fr;gap:10px}#lobby{padding:10px;gap:10px}.connection>div{gap:8px}.connection h2{font-size:19px}.connection p{font-size:14px}
+}
+@media(max-height:540px) and (min-width:540px){
+.app{padding:4px}#battle{gap:4px;grid-template-columns:1.5fr 1fr}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:3px 6px;align-items:center}.stat h3,.values{font-size:12px;margin:0}.bar{grid-row:2;margin:0}.stat .values:last-child{margin:0!important}
+.arena,.store,.question{padding:4px}#countdown{font-size:16px}.map{height:clamp(128px,calc(100dvh - 196px),300px)}.slot{width:40px;height:40px}
+.tower-btn{padding:1px;min-height:44px;font-size:13px}.tower-btn strong{font-size:15px}#feedback{font-size:12px;min-height:19px;padding:2px 0}
+#equation{margin:7px 0;font-size:21px}.option{padding:4px;min-height:44px;font-size:17px}.options{gap:5px}#answerExplain{font-size:12px}
+}
+@media(max-height:680px) and (orientation:portrait){.map{height:145px}.options{grid-template-columns:repeat(4,1fr)}.option{font-size:15px}.question{padding:5px}}
+body{min-height:100dvh}
+@media(max-width:679px) and (min-width:540px) and (max-height:540px){
+.stat h3{font-size:11px}.stat{gap:2px 5px}.values{font-size:11px}.slot{width:38px;height:38px}
+#equation{font-size:18px}.tower-btn{font-size:12px}.q-label{font-size:12px}.option{font-size:16px}
+}
+@media(max-width:359px){.stat{padding:4px}.stat h3,.values{font-size:12px}.tower-btn{font-size:12px}.option{font-size:14px}}
 </style>
 </head>
 <body>
 <div class="app">
-<header>
- <h1>🏰 數學塔防大作戰</h1>
- <div class="sub">MATH TOWER DEFENSE</div>
-</header>
-
-<!-- 房間連線 -->
-<section class="panel">
- <h3>🌐 雙人即時對戰室</h3>
- <div class="connection">
-  <div>
-   <div class="small">建立房間（玩家一）</div>
-   <button class="btn blue" style="width:100%;margin-top:6px" onclick="createRoom()">建立房間</button>
-  </div>
-  <div>
-   <div class="small">加入房間（玩家二）</div>
-   <input id="roomInput" placeholder="輸入6位房間代碼" maxlength="6">
-   <button class="btn red" style="width:100%;margin-top:6px" onclick="joinRoom()">加入房間</button>
-  </div>
- </div>
- <div class="row" style="margin-top:10px">
-  <span class="small">我的房間：</span>
-  <strong id="roomCode">尚未連線</strong>
-  <span class="small" id="role"></span>
-  <button class="btn" onclick="copyRoom()">複製代碼</button>
- </div>
- <div id="message">請建立或加入一個遊戲房間。</div>
- <button class="btn" id="startBtn" onclick="startMatch()" disabled>⚔️ 開始對戰</button>
-</section>
-
-<!-- 雙方狀態 -->
+<main id="lobby">
+<header><div class="sub">MATH TOWER DEFENSE</div><h1>🏰 數學塔防大作戰</h1>雙人對戰　·　解題賺金幣，建塔守城</header>
+<div id="choose" class="connection">
+<div><small>01　／　房主</small><h2>建立新房間</h2><p>取得六位代碼，分享給同學。兩人到齊後，由你開始對戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
+<div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
+</div>
+<section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
+<button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="location.reload()">返回大廳</button></section>
+<div id="message" role="status">雙方各用一台裝置，或在不同分頁開啟遊戲。</div></main>
+<main id="battle" hidden>
 <section class="stats">
  <div class="stat">
   <h3>🔵 P1 藍色城堡</h3>
@@ -237,7 +276,7 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
 <!-- 戰場 -->
 <section class="panel arena">
  <div class="arena-head">
-  <b>🗺️ 我的城堡防守地圖</b>
+  <b><span id="side"></span>　防守地圖</b>
   <span>剩餘時間：<b id="countdown">120</b>s</span>
  </div>
  <div class="map" id="map">
@@ -246,15 +285,7 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
   <div class="castle end">💎</div>
   <div id="towerEffects"></div>
  </div>
- <div class="small" style="margin-top:8px">
-  選擇防禦塔，再點擊地圖上的空位建造。怪物從左側向右側城堡前進。
- </div>
-</section>
-
-<!-- 防禦塔商店 -->
-<section class="panel">
- <h3>🛒 防禦塔商店</h3>
- <div class="shop">
+ </section><section class="panel store"><div class="shop">
   <button class="tower-btn" id="shop0" onclick="selectTower('archer')">
    <strong>🏹</strong>弓箭塔<br><span>50 金幣</span>
   </button>
@@ -265,14 +296,14 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
    <strong>💣</strong>砲台塔<br><span>150 金幣</span>
   </button>
  </div>
- <div id="feedback">先選擇防禦塔，再點擊地圖空位。</div>
+ <div id="feedback">選擇防禦塔，再點地圖上的 ＋ 建造。</div>
 </section>
 
 <!-- 數學答題 -->
 <section class="question">
- <div class="q-label">📐 一元一次方程式挑戰</div>
+ <div class="q-label">一元一次方程式　·　選出 x 的值</div>
  <div id="equation">等待遊戲開始</div>
- <div class="q-label">請選出未知數 x 的值</div>
+ 
  <div class="options" id="options">
   <button class="option" disabled>A</button>
   <button class="option" disabled>B</button>
@@ -282,7 +313,7 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
  <div id="answerExplain" class="small" style="margin-top:10px"></div>
 </section>
 
-<section class="panel">
+<details><summary>對手戰況與戰鬥紀錄</summary><section class="panel">
  <h3>📡 對手即時戰況</h3>
  <div id="opponentInfo">尚未連線</div>
 </section>
@@ -292,9 +323,7 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
  <div class="log" id="log">等待遊戲開始……</div>
 </section>
 
-<footer>
- MATH TOWER DEFENSE · 國中數學互動教學遊戲
-</footer>
+</details></main>
 </div>
 
 <div class="overlay" id="overlay">
@@ -302,7 +331,7 @@ footer{text-align:center;color:#7998ba;font-size:11px;padding:15px}
   <div style="font-size:55px">🏆</div>
   <h2 id="endTitle">遊戲結束</h2>
   <p id="endText"></p>
-  <button class="btn" onclick="location.reload()">重新開始</button>
+  <button class="btn" onclick="location.reload()">返回大廳</button>
  </div>
 </div>
 
@@ -374,13 +403,24 @@ function initSlots(){
   el.style.left=pos[0]+'%';
   el.style.top=pos[1]+'%';
   el.textContent='+';
-  el.onclick=()=>buildTower(i);
+  el.setAttribute('aria-label','建塔位置 '+(i+1));el.onclick=()=>buildTower(i);
   map.appendChild(el);
   towerSlots.push({el,used:false});
  });
 }
 initSlots();
 
+async function enterRoom(action){
+ const buttons=document.querySelectorAll('#choose button');
+ if(buttons[0].disabled)return;
+ buttons.forEach(b=>b.disabled=true);
+ message('連線中…');
+ try{await action();if(connected){
+ $('choose').hidden=true;$('wait').hidden=false;$('startBtn').hidden=player!==1;
+ $('roomInput').blur();window.scrollTo(0,0);
+ }}finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('roomInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)enterRoom(joinRoom)};
 async function connectFirebase(){
  if(db && uid)return true;
 
@@ -484,12 +524,13 @@ function listenRoom(){
    startLocalGame();
   }
 
-  if(data.status==='finished'&&!finished){
+  if(data.status==='finished'&&!$('overlay').classList.contains('show')){
    showResult(data.winner,data.reason);
   }
 
   renderOpponent(data);
   renderSharedStats(data);
+  if(player===1 && matchStarted && data.players?.p2?.alive===false)endLocalGame();
  });
 }
 
@@ -511,7 +552,7 @@ async function startMatch(){
  }
  if(data.status!=='waiting')return;
 
- const start=Date.now()+4000;
+ const start=Date.now();
  await roomRef.update({
   status:'playing',
   startAt:start
@@ -519,6 +560,10 @@ async function startMatch(){
 }
 
 function startLocalGame(){
+ $('lobby').hidden=true;$('battle').hidden=false;
+ $('side').textContent=player===1?'🔵 P1':'🔴 P2';
+ document.querySelectorAll('.stat h3').forEach((el,i)=>el.textContent+=' · '+(i+1===player?'我方':'對手'));
+ window.scrollTo(0,0);
  gold=100;hp=100;kills=0;combo=0;
  monsters=[];towers=[];
  remaining=120;
@@ -536,7 +581,7 @@ function startLocalGame(){
  gameLoop=setInterval(updateGame,100);
  gameTimer=setInterval(()=>{
   if(!matchStarted||finished)return;
-  remaining=Math.max(0,Math.ceil((startAt+124000-Date.now())/1000));
+  remaining=Math.max(0,Math.ceil((startAt+120000-Date.now())/1000));
   $('countdown').textContent=remaining;
   if(remaining<=0)endLocalGame();
  },250);
@@ -732,13 +777,9 @@ function buildTower(index){
  slot.el.textContent=data.icon;
  slot.el.classList.add('built');
 
- const rect=slot.el.getBoundingClientRect();
- const mapRect=$('map').getBoundingClientRect();
-
  towers.push({
   type:selected,
-  x:(rect.left+rect.width/2)-mapRect.left,
-  y:(rect.top+rect.height/2)-mapRect.top,
+  x:parseFloat(slot.el.style.left),y:parseFloat(slot.el.style.top),
   lastShot:0,
   ...data
  });
@@ -799,7 +840,7 @@ function updateGame(){
   if(now-t.lastShot<t.rate)return;
 
   const target=monsters.find(m=>{
-   const distance=Math.abs(m.x/100*width-t.x);
+   const distance=Math.abs((m.x-t.x)*10);
    return distance<t.range;
   });
 
@@ -822,13 +863,10 @@ function shootEffect(t,m){
  const effect=document.createElement('div');
  effect.className='bullet';
  effect.textContent=t.type==='archer'?'➶':t.type==='magic'?'✨':'💥';
- effect.style.left=t.x+'px';
- effect.style.top=t.y+'px';
  const map=$('map');
- const width=map.clientWidth;
- const targetX=m.x/100*width;
- effect.style.setProperty('--dx',(targetX-t.x)+'px');
- effect.style.setProperty('--dy',(map.clientHeight*.45-t.y)+'px');
+ effect.style.left=t.x+'%';effect.style.top=t.y+'%';
+ effect.style.setProperty('--dx',(m.x-t.x)*map.clientWidth/100+'px');
+ effect.style.setProperty('--dy',(50-t.y)*map.clientHeight/100+'px');
  $('towerEffects').appendChild(effect);
  setTimeout(()=>effect.remove(),400);
 }
@@ -836,10 +874,9 @@ function shootEffect(t,m){
 // ==========================================
 // 5. 即時同步
 // ==========================================
-let syncBusy=false;
+let syncBusy=false,syncAgain=false;
 function updateLocalStats(){
- $('hp1').textContent=player===1?hp:0;
- $('hp2').textContent=player===2?hp:0;
+ $('hp'+player).textContent=hp;
 
  if(player===1){
   $('gold1').textContent=gold;
@@ -856,7 +893,8 @@ function updateLocalStats(){
 }
 
 async function syncStats(){
- if(!connected||!roomRef||!matchStarted||syncBusy)return;
+ if(!connected||!roomRef||(!matchStarted&&!finished))return;
+ if(syncBusy){syncAgain=true;return}
  syncBusy=true;
  try{
   const path=player===1?'p1':'p2';
@@ -869,6 +907,7 @@ async function syncStats(){
   console.warn('同步失敗',e);
  }
  syncBusy=false;
+ if(syncAgain){syncAgain=false;await syncStats()}
 }
 
 function renderSharedStats(data){
