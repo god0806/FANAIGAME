@@ -243,18 +243,82 @@ select{font:inherit;color:white;background:#0b1e36;border:1px solid #557da6;bord
 #countdown{font-family:monospace}
 @media(max-width:539px){#board{grid-template-columns:1fr 1fr!important;gap:4px}.score{padding:3px 6px;font-size:12px}.score small{font-size:11px}.score div{margin:2px 0}.arena-head{font-size:12px}#modes>div{padding:14px}}
 @media(max-height:540px) and (min-width:540px){.score{padding:3px 5px;font-size:12px}.score small{display:none}.score div{margin:3px 0}.arena-head{font-size:11px}#modes{grid-template-columns:1fr 1fr}}
+
+body{background-color:#050a1b;background-image:radial-gradient(ellipse at 15% 12%,#13548d55,transparent 52%),radial-gradient(ellipse at 92% 75%,#7b2adb38,transparent 55%),radial-gradient(#89cfff59 .8px,transparent 1px),radial-gradient(#fff6 .7px,transparent 1px);background-size:auto,auto,79px 79px,127px 127px;background-attachment:fixed}
+#lobby{max-width:850px;gap:18px}
+#lobby header{position:relative;padding:12px 0;background:linear-gradient(90deg,transparent,#182e5433,transparent)}
+#lobby h1{font-size:clamp(28px,5vw,50px);font-weight:1000;letter-spacing:.09em;color:#f2faff;text-shadow:0 3px #498acb,0 6px #152c68,0 0 29px #2daeff77;transform:skew(-6deg)}
+.sub{color:#74edff;letter-spacing:5px;font-family:monospace}
+#lobby header:before,#lobby header:after{content:"";position:absolute;top:48%;height:2px;width:16%;left:0;background:linear-gradient(90deg,transparent,#5defff);box-shadow:0 7px #50def538}
+#lobby header:after{left:auto;right:0;transform:rotate(180deg)}
+#zones{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+#zones button{border:1px solid #435578;overflow:hidden;padding:0;position:relative;background:#101b34;border-radius:12px;color:#dce7ff;min-width:0}
+#zones span,#zones svg{display:block;position:relative;width:100%;height:clamp(36px,8vw,68px)}
+#zones span{font:900 34px monospace;color:#ffdc74;display:grid;place-items:center;background:repeating-linear-gradient(130deg,#ffcd4311 0 5px,transparent 5px 13px)}
+#zones b{display:block;font-size:14px;padding:7px 0}
+#zones button[aria-pressed=true]{border-color:var(--tone);color:var(--tone);box-shadow:0 0 0 1px var(--tone),0 0 21px color-mix(in srgb,var(--tone) 24%,transparent)}
+.connection>div,#wait{border-radius:16px;background:linear-gradient(135deg,#163d62ee,#0c172ef5 80%);border:1px solid #418bbd;box-shadow:inset 0 2px #7eeaff42,0 12px 36px #0004}
+.connection>div+div{background:linear-gradient(135deg,#402858ee,#15142ef5);border-color:#985891;box-shadow:inset 0 2px #e5a0ff44,0 12px 36px #0004}
+.btn.blue{background:linear-gradient(115deg,#42e7ed,#82baff);box-shadow:0 4px #1e669d}
+.btn.red{background:linear-gradient(115deg,#ff9cbd,#d8a1ff);box-shadow:0 4px #833b8a}
+.btn:active,.option:active,.tower-btn:active{transform:translateY(2px)}
+#message{font-size:14px;color:#c6d6ef}
+.arena,.store,.question,.score{background:linear-gradient(150deg,#162644,#0a1227);box-shadow:inset 0 1px #fff1,0 8px 18px #0003}
+.arena{border-color:var(--tone);box-shadow:inset 0 0 22px #ffffff09,0 0 24px color-mix(in srgb,var(--tone) 12%,transparent)}
+.arena-head{margin-bottom:4px}
+#fieldName{color:var(--tone);font-weight:900;letter-spacing:1px}
+#side{color:#96eaff}
+#land,.surface{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flow{animation:drift 1.4s linear infinite}
+@keyframes drift{to{stroke-dashoffset:-43}}
+#map{isolation:isolate;background:#081628}
+#map .castle{pointer-events:none;font-size:clamp(20px,3vw,36px);filter:drop-shadow(0 0 5px var(--tone))}
+#map .slot{background:#091329df;color:var(--tone);border:1px dashed var(--tone);border-radius:28%;box-shadow:0 4px 0 #0409198c,inset 0 0 13px #9cf2ff18;font:bold 23px monospace}
+#map .built{border:1px solid var(--unit);color:var(--unit);background:#10172b}
+.built svg{width:84%;height:84%;margin-top:-12%;filter:drop-shadow(0 0 4px currentColor)}
+.built b{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);font:900 11px monospace;background:#091122;color:var(--unit);border-radius:4px;padding:1px 3px}
+#map .source{outline:3px solid #fff}
+#map .compatible{outline:3px solid gold;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 17px 5px #ffdb4eaa}}
+.fusion{animation:burst .6s ease-out}
+@keyframes burst{from{box-shadow:0 0 0 5px #ffec76;filter:brightness(4)}to{box-shadow:0 0 0 38px #ffec7600}}
+.monster{transition:left .1s linear,top .1s linear;font-size:clamp(20px,3.5vw,30px);line-height:1}
+.monster:before{content:'';position:absolute;top:-5px;width:100%;height:3px;border-radius:3px;background:linear-gradient(90deg,#ff5d7e var(--life,100%),#190724 var(--life,100%))}
+.bullet{filter:drop-shadow(0 0 6px #ffdb73);color:#fff196;animation-duration:.19s}
+.tower-btn{background:#152748;border-color:#35557c}
+.tower-btn strong{display:inline-block;vertical-align:middle;position:relative;width:25px;height:24px}
+.tower-btn svg{width:100%;height:100%}
+.tower-btn.active{box-shadow:inset 0 0 12px #ffdb5044}
+.question{border:1px solid #446399}
+#equation{text-shadow:0 0 16px #ffca4b44}
+.option{background:linear-gradient(150deg,#234878,#162f56);border:1px solid #537ebb;box-shadow:inset 0 -3px #09173377}
+@media(max-width:600px){
+#lobby{gap:11px;padding:6px}#lobby header{padding:3px 0;font-size:13px}#lobby header:before,#lobby header:after{width:9%}
+#zones{gap:5px}#zones b{font-size:clamp(11px,3vw,13px);padding:5px 0}
+#message{font-size:12px}.connection>div{padding:12px!important;gap:7px}.connection button{min-height:43px}
+}
+@media(max-width:720px),(max-height:540px){.arena-head{font-size:11px;gap:2px}#fieldName{letter-spacing:0}#map .slot{width:38px;height:38px}.tower-btn strong{width:18px;height:18px}}
+@media(max-width:359px){#side{display:none}.arena-head{font-size:10px}#map .slot{width:35px;height:35px}}
+@media(prefers-reduced-motion:reduce){.flow,.fusion,#map .compatible{animation:none}}
+#zones .flow{animation:none}
+#map .slot[data-level="2"]{border-width:2px}
+#map .slot[data-level="3"]{border:3px double var(--unit);box-shadow:0 0 12px var(--unit)}
+#map .slot[data-level="4"]{border:2px solid #ffdf70;background:linear-gradient(#47331b,#131526);box-shadow:0 0 15px #ffc543}
+.slot[data-level="4"]:before{position:absolute;content:"♛";top:-12px;font-size:17px;color:#ffe577;text-shadow:0 0 5px #281812}
+#map .slot.compatible{outline:3px solid gold}
+@media(max-height:420px){#map .slot{height:34px;width:36px}.built b{bottom:-3px;font-size:10px}}
 </style>
 </head>
 <body>
 <div class="app">
 <main id="lobby">
-<header><div class="sub">MATH TOWER DEFENSE</div><h1>🏰 數學塔防大作戰</h1>解題賺金幣，建塔守城</header>
+<header><div class="sub">MATH TOWER DEFENSE</div><h1>數學塔防大作戰</h1>解題賺金幣　◆　同級同類塔可合併</header><nav id="zones" aria-label="選擇戰場，連線時由房主決定"></nav>
 <div id="modes" class="connection">
 <div><small>單機模式　／　1 人</small><h2>🤖 挑戰電腦</h2><label for="difficulty">電腦難度</label><select id="difficulty"><option value="0">初階</option><option value="1" selected>中階</option><option value="2">進階</option></select><button class="btn blue" onclick="startSolo()">與電腦對戰</button></div>
 <div><small>多人模式　／　2–4 人</small><h2>⚔️ 好友對戰</h2><p>建立房間或輸入同學的六位代碼。兩人就能開戰，最多四人同場。</p><button class="btn red" onclick="onlineMode()">多人連線</button></div></div>
 <div id="choose" class="connection" hidden>
-<div><small>01　／　房主</small><h2>建立新房間</h2><p>取得六位代碼，分享給同學。有 2～4 人時，由你開始對戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
-<div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
+<div><small>01　／　房主</small><h2>建立新房間</h2><p>上方選擇戰場，分享代碼後，2～4 人即可開戰。</p><button class="btn blue" onclick="enterRoom(createRoom)">建立房間</button></div>
+<div><small>02　／　挑戰者</small><h2>加入同學的房間</h2><p>加入後自動套用房主的地圖。</p><input id="roomInput" aria-label="六位房間代碼" placeholder="輸入六位房間代碼" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn red" onclick="enterRoom(joinRoom)">加入房間</button></div>
 </div>
 <button class="btn" id="returnMode" hidden onclick="location.reload()">返回模式選擇</button><section id="wait" hidden><b>房間代碼 <span id="role"></span></b><strong id="roomCode"></strong><button class="btn" id="copy" onclick="copyRoom()">複製代碼</button>
 <div id="seats"></div><button class="btn" id="startBtn" disabled onclick="startMatch()">⚔️ 開始對戰</button><button class="btn" id="back" onclick="leave()">返回大廳</button></section>
@@ -266,12 +330,12 @@ select{font:inherit;color:white;background:#0b1e36;border:1px solid #557da6;bord
 <section class="panel arena">
  <div class="arena-head">
   <b><span id="side"></span>　<span id="wallet"></span></b>
-  <span><span id="phase">剩餘時間：</span><b id="countdown">120</b>s</span>
+  <span id="fieldName"></span><span><span id="phase">剩餘時間：</span><b id="countdown">120</b>s</span>
  </div>
  <div class="map" id="map">
-  <div class="path"></div>
-  <div class="castle start">🏰</div>
-  <div class="castle end">💎</div>
+  <div id="land"></div>
+  <div class="castle start">🌀</div>
+  <div class="castle end">🏰</div>
   <div id="towerEffects"></div>
  </div>
  </section><section class="panel store"><div class="shop">
@@ -285,7 +349,7 @@ select{font:inherit;color:white;background:#0b1e36;border:1px solid #557da6;bord
    <strong>💣</strong>砲台塔<br><span>150 金幣</span>
   </button>
  </div>
- <div id="feedback">選擇防禦塔，再點地圖上的 ＋ 建造。</div>
+ <div id="feedback">選塔後點 ＋ 建造，點兩座同類同級塔合併。</div>
 </section>
 
 <!-- 數學答題 -->
@@ -379,25 +443,87 @@ const $=id=>document.getElementById(id);
 function message(t){$('message').textContent=t}
 function log(t){$('log').textContent=t}
 
+const zones=[
+ ['極光冰川','#5cf5ff','#164568','#06162e',[50,50,35,35,61,61,40,40,56,56,50]],
+ ['熔岩裂谷','#ff9864','#682d30','#210f24',[50,50,63,63,36,36,36,36,63,63,50]],
+ ['翡翠密林','#75ffae','#145449','#071e25',[50,50,38,38,52,52,65,65,42,42,50]],
+ ['星雲遺跡','#dc95ff','#4d347b','#150e38',[50,50,58,58,34,34,66,66,34,34,50]]
+];
+let chosen=-1,zone=0,mergeFrom=null;
+const types=['archer','magic','cannon'], hue=['#54ffce','#d39aff','#ffae50'];
+function routeY(x,id=zone){
+ const p=zones[id][4],v=Math.min(9.999,Math.max(0,x/10)),j=Math.floor(v);
+ return p[j]+(p[j+1]-p[j])*(v-j);
+}
+function trail(id){return zones[id][4].map((v,i)=>i*100+','+v*4).join(' ')}
+function terrain(id,mini=false){
+ const [name,c,tint,dark]=zones[id],key=mini?'mini'+id:'field';
+ let art='';
+ for(let n=0;n<(mini?24:92);n++){
+  const x=(n*137+id*31)%995,y=(n*83+19*n*n+id*95)%400;
+  if(Math.abs(y-routeY(x/10,id)*4)<65)continue;
+  const motif=[
+   '<path d="M-19 2L-12-23 0-6 8-43 18-7 11 8Z"/><path fill="#fff" d="M0-6L8-43 6 5Z"/>',
+   '<path d="M-19 0L-6-19 15-13 20 4 0 13Z" fill="#100d23"/><path d="M-12-2L-1-9 5 1 13-6 5 6-2-4Z"/>',
+   '<path d="M-21 5L-10-10-16-10 0-39 16-10 10-10 21 5Z"/><path fill="#061c24" d="M0-39V7L21 5 10-10 16-10Z"/>',
+   '<path d="M-12 4V-24L1-33 13-26V4L0 11Z"/><path fill="#130b29" d="M0 11V-18L13-26V4Z"/>'
+  ][id];
+  art+='<g transform="translate('+x+' '+y+') scale('+(0.4+n%7*.12)+')" opacity="'+(.15+n%5*.1)+'" fill="'+c+'"><ellipse rx="22" ry="10" fill="#020913"/>'+motif+'</g>';
+ }
+ return `<svg aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="none" class="surface">
+ <defs><radialGradient id="${key}"><stop stop-color="${tint}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+ <pattern id="${key}grid" width="64" height="56" patternUnits="userSpaceOnUse"><path d="M16 0h32l16 28-16 28H16L0 28Z" fill="none" stroke="${c}" opacity=".095" stroke-width="2"/></pattern></defs>
+ <rect width="100%" height="100%" fill="url(#${key})"/><rect width="100%" height="100%" fill="url(#${key}grid)"/>${art}
+ <g stroke-linejoin="round" fill="none" stroke="${c}"><polyline points="${trail(id)}" stroke-width="82" opacity=".12"/><polyline points="${trail(id)}" stroke-width="58"/><polyline points="${trail(id)}" stroke="#071022" stroke-width="51"/><polyline points="${trail(id)}" stroke-width="37" opacity=".16"/><polyline class="flow" points="${trail(id)}" stroke-dasharray="17 26" stroke-width="5" opacity=".9"/></g></svg>`;
+}
+function pickZone(i){
+ chosen=i;
+ document.querySelectorAll('#zones button').forEach((el,j)=>el.setAttribute('aria-pressed',j===i+1));
+}
+$('zones').innerHTML=['隨機戰場',...zones.map(z=>z[0])].map((name,j)=>`<button type="button" onclick="pickZone(${j-1})" style="--tone:${j?zones[j-1][1]:'#ffe896'}">${j?terrain(j-1,true):'<span>⤨</span>'}<b>${name}</b></button>`).join('');
+pickZone(-1);
+function towerSVG(type){
+ const i=types.indexOf(type);
+ const tip=[
+ '<path d="M8 18Q32-5 56 18L32 30Z" fill="#16384c"/><path d="M32 1L42 18H36V30H28V18H22Z"/>',
+ '<path d="M32 1L46 16 32 34 18 16Z"/><path d="M32 1V34L18 16Z" fill="#fff9"/>',
+ '<path d="M15 34V8H27V34M37 34V8H49V34"/><path d="M12 5H30V13H12ZM34 5H52V13H34Z" fill="#3a3445"/>'
+ ][i];
+ return `<svg aria-hidden="true" viewBox="0 0 64 64" style="color:${hue[i]}"><g stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="#102136"><path d="M5 46L32 32 59 46V54L32 63 5 54Z"/><path d="M14 45L18 26H46L50 45 32 53Z"/><path d="M18 26L32 32 46 26M32 32V52"/><g fill="currentColor">${tip}</g><path d="M27 39L32 34 37 39 32 44Z" fill="white"/></g></svg>`;
+}
+types.forEach((t,i)=>$('shop'+i).querySelector('strong').innerHTML=towerSVG(t));
 function initSlots(){
+ zone=solo?(chosen<0?rand(0,3):chosen):parseInt(room[0],36)%4;
  const map=$('map');
- const positions=[
-  [22,22],[42,22],[62,22],[82,22],
-  [22,76],[42,76],[62,76],[82,76]
- ];
- towerSlots=[];
- positions.forEach((pos,i)=>{
+ $('land').innerHTML=terrain(zone);
+ $('battle').style.setProperty('--tone',zones[zone][1]);
+ $('fieldName').textContent=zones[zone][0];
+ $('zones').hidden=true;
+ const positions=[22,42,62,82,22,42,62,82].map((x,i)=>[x,Math.max(16,Math.min(84,routeY(x)+(i<4?-28:28)))]);
+ towerSlots=positions.map(([x,y],i)=>{
   const el=document.createElement('button');
-  el.className='slot';
-  el.style.left=pos[0]+'%';
-  el.style.top=pos[1]+'%';
-  el.textContent='+';
-  el.setAttribute('aria-label','建塔位置 '+(i+1));el.onclick=()=>buildTower(i);
-  map.appendChild(el);
-  towerSlots.push({el,used:false});
+  el.style.left=x+'%';el.style.top=y+'%';el.onclick=()=>buildTower(i);
+  map.appendChild(el);return {el,x,y,tower:null};
+ });
+ paintSlots();
+}
+function paintSlots(){
+ const src=mergeFrom===null?null:towerSlots[mergeFrom].tower;
+ towerSlots.forEach(({el,tower:t},i)=>{
+  const match=t&&src&&t.type===src.type&&t.lv===src.lv&&i!==mergeFrom;
+  el.dataset.level=t?t.lv:0;
+  el.className='slot'+(t?' built':'')+(i===mergeFrom?' source':match?' compatible':'');
+  el.setAttribute('aria-label',t?t.name+' 等級 '+t.lv+' 位置 '+(i+1):'建塔位置 '+(i+1));
+  el.innerHTML=t?towerSVG(t.type)+'<b>Lv.'+t.lv+'</b>':'+';
+  el.style.setProperty('--unit',t?hue[types.indexOf(t.type)]:'var(--tone)');
  });
 }
-initSlots();
+function forge(type,index,lv=1){
+ const base=towerData[type],{x,y}=towerSlots[index];
+ return {...base,type,index,x,y,lv,lastShot:-2000,ready:0,damage:Math.round(base.damage*2.15**(lv-1)),range:base.range+25*(lv-1)};
+}
+function inRange(t,m){return Math.hypot((m.x-t.x)*10,(routeY(m.x)-t.y)*3.2)<=t.range+28}
+
 
 function onlineMode(){
  $('modes').hidden=true;$('choose').hidden=false;$('returnMode').hidden=false;
@@ -447,8 +573,8 @@ function startSolo(){
 }
 async function seatReady(){
  connected=true;
- $('roomCode').textContent=room;
- $('role').textContent=' · P'+player+(player===1?' 房主':'');
+ $('zones').hidden=true;$('roomCode').textContent=room;
+ $('role').textContent=' · P'+player+(player===1?' 房主':'')+' · '+zones[parseInt(room[0],36)%4][0];
  db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
  db.ref('.info/connected').on('value',s=>{
   if(s.val()&&!finished)roomRef.child('players/'+me()+'/gone').onDisconnect().set(true).catch(()=>{});
@@ -461,7 +587,9 @@ async function leave(){
 }
 async function createRoom(){
  if(!await connectFirebase())return;
- room=randomCode();player=1;roomRef=db.ref('matches/'+room);
+ room=randomCode();
+ if(chosen>=0)room=(4*rand(0,8)+chosen).toString(36).toUpperCase()+room.slice(1);
+ player=1;roomRef=db.ref('matches/'+room);
  try{
   await roomRef.set({status:'waiting',createdAt:firebase.database.ServerValue.TIMESTAMP,players:{p1:initial()}});
   await seatReady();
@@ -527,10 +655,7 @@ function startLocalGame(){
  qNumber=0;
  finished=false;
  selected=null;
- towerSlots.forEach(s=>{
-  s.used=false;s.el.textContent='+';
-  s.el.className='slot';
- });
+ initSlots();
  $('countdown').textContent=remaining;
  log('⚔️ 戰鬥開始！解題賺取金幣，建立防禦塔！');
  message('遊戲開始！保護你的城堡！');
@@ -699,57 +824,44 @@ function answerQuestion(index,value,options){
 // 3. 防禦塔建造
 // ==========================================
 function selectTower(type){
- if(!matchStarted||finished){
-  $('feedback').textContent='請先開始遊戲。';
-  return;
- }
- selected=type;
- ['archer','magic','cannon'].forEach((t,i)=>{
-  $('shop'+i).classList.toggle('active',t===type);
- });
- $('feedback').textContent=`已選擇${towerData[type].name}，請點擊地圖空位。`;
+ if(!matchStarted||finished)return;
+ mergeFrom=null;selected=type===selected?null:type;
+ types.forEach((t,i)=>$('shop'+i).classList.toggle('active',t===selected));
+ paintSlots();
+ $('feedback').textContent=selected?'點 ＋ 建造'+towerData[selected].name:'點選兩座同類同級塔，即可合併。';
 }
-
 function buildTower(index){
  if(!matchStarted||finished)return;
- if(!selected){
-  $('feedback').textContent='請先從商店選擇防禦塔！';
-  return;
+ const slot=towerSlots[index],t=slot.tower;
+ const say=s=>$('feedback').textContent=s;
+ if(t){
+  selected=null;
+  types.forEach((v,i)=>$('shop'+i).classList.remove('active'));
+  const src=mergeFrom===null?null:towerSlots[mergeFrom].tower;
+  if(src===t){mergeFrom=null;paintSlots();return say('已取消合併。')}
+  if(src&&src.type===t.type&&src.lv===t.lv&&t.lv<4){
+   towerSlots[mergeFrom].tower=null;
+   slot.tower=forge(t.type,index,t.lv+1);
+   mergeFrom=null;paintSlots();
+   towers=towerSlots.map(s=>s.tower).filter(Boolean);
+   slot.el.classList.add('fusion');
+   say('✦ '+t.name+' Lv.'+slot.tower.lv+'　攻擊力 '+slot.tower.damage+'　射程提升');
+   log($('feedback').textContent);return;
+  }
+  const can=t.lv<4&&towers.some(o=>o!==t&&o.type===t.type&&o.lv===t.lv);
+  mergeFrom=can?index:null;paintSlots();
+  return say(t.name+' Lv.'+t.lv+' · 攻擊 '+t.damage+'｜'+(t.lv===4?'已滿級':can?'點亮框塔合併至該處':'需另一座同類同級塔'));
  }
- const slot=towerSlots[index];
- if(slot.used){
-  $('feedback').textContent='這個位置已經有防禦塔！';
-  return;
- }
-
- const data=towerData[selected];
- if(gold<data.cost){
-  $('feedback').textContent='金幣不足！請繼續解題賺取金幣。';
-  return;
- }
-
- gold-=data.cost;
- slot.used=true;
- slot.el.textContent=data.icon;
- slot.el.classList.add('built');
-
- towers.push({
-  type:selected,
-  x:parseFloat(slot.el.style.left),y:parseFloat(slot.el.style.top),
-  lastShot:0,
-  ...data
- });
-
- $('feedback').textContent=`成功建造${data.name}！`;
- log(`🏗️ 建造${data.name}，花費 ${data.cost} 金幣。`);
- selected=null;
- ['shop0','shop1','shop2'].forEach(id=>$(id).classList.remove('active'));
- updateLocalStats();
+ if(!selected){mergeFrom=null;paintSlots();return say('請先選擇下方的防禦塔。')}
+ const base=towerData[selected];
+ if(gold<base.cost)return say('金幣不足，繼續解題賺金幣！');
+ gold-=base.cost;
+ slot.tower=forge(selected,index);towers.push(slot.tower);
+ selectTower(null);
+ say('已建造'+base.name+'！點兩座同類同級塔可合併。');
+ log($('feedback').textContent);updateLocalStats();
 }
 
-// ==========================================
-// 4. 怪物與防禦塔
-// ==========================================
 function spawnMonster(){
  const map=$('map');
  const el=document.createElement('div');
@@ -758,7 +870,9 @@ function spawnMonster(){
  map.appendChild(el);
 
  const n=++waveIndex;
- monsters.push({el,...wave(n)});
+ const enemy=wave(n);
+ el.style.left='4%';el.style.top=routeY(4)+'%';
+ monsters.push({el,...enemy,maxHp:enemy.hp});
  if(solo)cpu.enemies.push(wave(n));
 }
 
@@ -777,7 +891,7 @@ function updateGame(){
 
  monsters.forEach((m,i)=>{
   m.x+=m.speed;
-  m.el.style.left=m.x+'%';
+  m.el.style.left=m.x+'%';m.el.style.top=routeY(m.x)+'%';
 
   if(m.x>=94){
    m.el.remove();
@@ -797,14 +911,12 @@ function updateGame(){
  towers.forEach(t=>{
   if(now-t.lastShot<t.rate)return;
 
-  const target=monsters.find(m=>{
-   const distance=Math.abs((m.x-t.x)*10);
-   return distance<t.range;
-  });
+  const target=monsters.find(m=>inRange(t,m));
 
   if(target){
    t.lastShot=now;
    target.hp-=t.damage;
+   target.el.style.setProperty('--life',Math.max(0,100*target.hp/target.maxHp)+'%');
    shootEffect(t,target);
    if(target.hp<=0){
     target.el.remove();
@@ -824,7 +936,7 @@ function shootEffect(t,m){
  const map=$('map');
  effect.style.left=t.x+'%';effect.style.top=t.y+'%';
  effect.style.setProperty('--dx',(m.x-t.x)*map.clientWidth/100+'px');
- effect.style.setProperty('--dy',(50-t.y)*map.clientHeight/100+'px');
+ effect.style.setProperty('--dy',(routeY(m.x)-t.y)*map.clientHeight/100+'px');
  $('towerEffects').appendChild(effect);
  setTimeout(()=>effect.remove(),400);
 }
@@ -843,8 +955,17 @@ function runCPU(ms){
    b.correct++;b.combo++;b.gold+=30+(b.combo%3===0?20:0);
   }else b.combo=0;
   const plan=['archer','archer','magic','cannon','magic','archer','cannon','archer'];
-  const i=b.army.length,t=towerData[plan[i]];
-  if(t&&b.gold>=t.cost){b.army.push({...t,x:[22,62,42,82,22,62,42,82][i],ready:0});b.gold-=t.cost}
+  const i=b.army.length,order=[0,2,1,3,4,6,5,7];
+  if(i<8&&b.gold>=towerData[plan[i]].cost){
+   const t=forge(plan[i],order[i]);b.army.push(t);b.gold-=t.cost;
+  }else if(i===8){
+   const j=b.army.findIndex((t,k)=>b.army.some((o,l)=>l>k&&t.lv<4&&o.type===t.type&&o.lv===t.lv));
+   if(j>=0){
+    const t=b.army[j],k=b.army.findIndex((o,l)=>l>j&&o.type===t.type&&o.lv===t.lv);
+    const extra=towerData[plan[7]];
+    if(b.gold>=extra.cost){b.army[k]=forge(t.type,b.army[k].index,t.lv+1);b.army[j]=forge(plan[7],t.index);b.gold-=extra.cost}
+   }
+  }
   paintBot();
  }
  for(const m of b.enemies){
@@ -853,7 +974,7 @@ function runCPU(ms){
  }
  for(const t of b.army){
   if(ms<t.ready)continue;
-  const m=b.enemies.find(e=>e.hp>0&&Math.abs(e.x-t.x)*10<t.range);
+  const m=b.enemies.find(e=>e.hp>0&&inRange(t,e));
   if(!m)continue;
   t.ready=ms+t.rate;m.hp-=t.damage;
   if(m.hp<=0){b.kills++;b.gold+=5;paintBot()}
